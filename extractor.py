@@ -93,7 +93,10 @@ def match_frames(f1, f2):
                 pass
 
 
-    assert len(ret) >= 8
+    if len(ret) < 8:
+        print(f"Too few matches ({len(ret)}), skipping frame")
+        return None, None, None
+
     ret = np.array(ret)
     idx1 = np.array(idx1)
     idx2 = np.array(idx2)
@@ -122,5 +125,8 @@ class Frame(object):
 
         pts, self.des = extract(img)
         
-        if self.des.any()!=None:
+        # if self.des.any()!=None:
+        #     self.pts = normalize(self.Kinv, pts)
+
+        if self.des is not None:
             self.pts = normalize(self.Kinv, pts)
