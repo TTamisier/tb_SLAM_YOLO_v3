@@ -26,7 +26,7 @@ def extractPose(F):
     ret = np.eye(4)
     ret[:3, :3] = R
     ret[:3, 3] = t
-    print(d)
+    # print(d)
     return ret
 
 def extract(img):
@@ -124,6 +124,9 @@ class Frame(object):
         mapp.frames.append(self)
 
         pts, self.des = extract(img)
+
+        print(pts)
+        print(self.des)
         
         # if self.des.any()!=None:
         #     self.pts = normalize(self.Kinv, pts)
