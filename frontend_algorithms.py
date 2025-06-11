@@ -4,14 +4,31 @@ from skimage.measure import ransac
 from skimage.transform import FundamentalMatrixTransform
 # import g2o
 
+IRt = np.eye(4)
+
+class Matcher(object):
+    def __init__(self):
+        self.last = None
+
+class Frame(object):
+    def __init__(self, mapp, img, K):
+        self.K = K
+        self.Kinv = np.linalg.inv(self.K)
+        self.pose = IRt
+
+        self.id = len(mapp.frames)
+        mapp.frames.append(self)
+
+        pts, self.des = extract_features(img)
+
+        if self.des is not None:
+            self.pts = normalize(self.Kinv, pts)
+
 def add_ones(x):
     # concatenates the original array x with the column of ones along the second axis (columns). 
     # This converts the N×2 array to an N×3 array where each point is represented 
     # in homogeneous coordinates as [x,y,1].
     return np.concatenate([x, np.ones((x.shape[0], 1))], axis=1)
-
-
-IRt = np.eye(4)
 
 def extractPose(F):
     W = np.mat([[0,-1,0],[1,0,0],[0,0,1]])
@@ -29,7 +46,7 @@ def extractPose(F):
     # print(d)
     return ret
 
-def extract(img):
+def extract_features(img):
     orb = cv2.ORB_create()
     
     # Convert to grayscale
@@ -45,32 +62,12 @@ def extract(img):
     kps = [cv2.KeyPoint(f[0][0], f[0][1], 20) for f in pts]
     kps, des = orb.compute(gray_img, kps)
 
+    print("number of keypoints : ", len(kps))
+
     return np.array([(kp.pt[0], kp.pt[1]) for kp in kps]), des
 
-def normalize(Kinv, pts):
-    # The inverse camera intrinsic matrix 𝐾 − 1 transforms 2D homogeneous points 
-    # from pixel coordinates to normalized image coordinates. This transformation centers 
-    # the points based on the principal point (𝑐𝑥 , 𝑐𝑦) and scales them 
-    # according to the focal lengths 𝑓𝑥 and 𝑓𝑦, effectively mapping the points 
-    # to a normalized coordinate system where the principal point becomes the origin and 
-    # the distances are scaled by the focal lengths.
-    return np.dot(Kinv, add_ones(pts).T).T[:, 0:2]
-    # `[:, 0:2]` selects the first two columns of the resulting array, which are the normalized x and y coordinates.
-    # `.T` transposes the result back to N x 3.
-
-
-def denormalize(K, pt):
-    ret = np.dot(K, [pt[0], pt[1], 1.0])
-    ret /= ret[2]
-    return int(round(ret[0])), int(round(ret[1]))
-
-
-class Matcher(object):
-    def __init__(self):
-        self.last = None
-
-
 def match_frames(f1, f2):
+    # init matcher
     bf = cv2.BFMatcher(cv2.NORM_HAMMING)
     matches = bf.knnMatch(f1.des, f2.des, k=2)
 
@@ -86,13 +83,14 @@ def match_frames(f1, f2):
             # dditional distance test, ensuring that the 
             # Euclidean distance between p1 and p2 is less than 0.1
             if np.linalg.norm((p1-p2)) < 0.1:
-                # Keep idxs
+                # store indexes of keypoints
                 idx1.append(m.queryIdx)
                 idx2.append(m.trainIdx)
+                # store the points
                 ret.append((p1, p2))
                 pass
 
-
+    # need at least 8 matches to establish fundamental matrix
     if len(ret) < 8:
         print(f"Too few matches ({len(ret)}), skipping frame")
         return None, None, None
@@ -101,7 +99,8 @@ def match_frames(f1, f2):
     idx1 = np.array(idx1)
     idx2 = np.array(idx2)
 
-    # Fit matrix
+    # fundamental matrix estimation
+    # "inliers" is a boolean array of the matches that are not outliers
     model, inliers = ransac((ret[:, 0], 
                             ret[:, 1]), FundamentalMatrixTransform, 
                             min_samples=8, residual_threshold=0.005, 
@@ -109,27 +108,42 @@ def match_frames(f1, f2):
     
     # Ignore outliers
     ret = ret[inliers]
+    # get the R and T matrices 
     Rt = extractPose(model.params)
 
     return idx1[inliers], idx2[inliers], Rt
 
+def normalize(Kinv, pts):
+    # The inverse camera intrinsic matrix 𝐾 − 1 transforms 2D homogeneous points 
+    # from pixel coordinates to normalized image coordinates. This transformation centers 
+    # the points based on the principal point (𝑐𝑥 , 𝑐𝑦) and scales them 
+    # according to the focal lengths 𝑓𝑥 and 𝑓𝑦, effectively mapping the points 
+    # to a normalized coordinate system where the principal point becomes the origin and 
+    # the distances are scaled by the focal lengths.
+    return np.dot(Kinv, add_ones(pts).T).T[:, 0:2]
+    # `[:, 0:2]` selects the first two columns of the resulting array, which are the normalized x and y coordinates.
+    # `.T` transposes the result back to N x 3.
 
-class Frame(object):
-    def __init__(self, mapp, img, K):
-        self.K = K
-        self.Kinv = np.linalg.inv(self.K)
-        self.pose = IRt
+def denormalize(K, pt):
+    ret = np.dot(K, [pt[0], pt[1], 1.0])
+    ret /= ret[2]
+    return int(round(ret[0])), int(round(ret[1]))
 
-        self.id = len(mapp.frames)
-        mapp.frames.append(self)
-
-        pts, self.des = extract(img)
-
-        print(pts)
-        print(self.des)
+def triangulate(pose1, pose2, pts1, pts2):
+    ret = np.zeros((pts1.shape[0], 4))
+    pose1_inv = np.linalg.inv(pose1)
+    pose2_inv = np.linalg.inv(pose2)
+    
+    for i, (p1, p2) in enumerate(zip(add_ones(pts1), add_ones(pts2))):
+        A = np.zeros((4, 4))
+        A[0] = p1[0] * pose1_inv[2] - pose1_inv[0]
+        A[1] = p1[1] * pose1_inv[2] - pose1_inv[1]
+        A[2] = p2[0] * pose2_inv[2] - pose2_inv[0]
+        A[3] = p2[1] * pose2_inv[2] - pose2_inv[1]
         
-        # if self.des.any()!=None:
-        #     self.pts = normalize(self.Kinv, pts)
+        _, _, vt = np.linalg.svd(A)
+        ret[i] = vt[-1]
 
-        if self.des is not None:
-            self.pts = normalize(self.Kinv, pts)
+    # Return the 3D points in homogeneous coordinates
+    return ret
+
