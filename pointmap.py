@@ -27,6 +27,8 @@ class Point(object):
         
         self.idxs = []
 
+        self.cls = []
+
         # assigns a unique ID to the point based on the current number of points in the map.
         self.id = len(mapp.points)
         # adds the point instance to the map's list of points.
@@ -35,3 +37,6 @@ class Point(object):
     def add_observation(self, frame, idx):
         self.frames.append(frame)
         self.idxs.append(idx)
+
+    def add_detected_class(self, labels):
+        self.cls.append(labels)

@@ -30,21 +30,24 @@ def add_ones(x):
     # in homogeneous coordinates as [x,y,1].
     return np.concatenate([x, np.ones((x.shape[0], 1))], axis=1)
 
-def extractPose(F):
-    W = np.mat([[0,-1,0],[1,0,0],[0,0,1]])
-    U,d,Vt = np.linalg.svd(F)
-    assert np.linalg.det(U) > 0
-    if np.linalg.det(Vt) < 0:
-        Vt *= -1
-    R = np.dot(np.dot(U, W), Vt)
-    if np.sum(R.diagonal()) < 0:
-        R = np.dot(np.dot(U, W.T), Vt)
-    t = U[:, 2]
-    ret = np.eye(4)
-    ret[:3, :3] = R
-    ret[:3, 3] = t
-    # print(d)
-    return ret
+def extractPose(F, pts1, pts2, K):
+    # Compute Essential matrix
+    E = K.T @ F @ K
+
+    # Recover pose
+    pts1_pixel = np.array([denormalize(K, p) for p in pts1], dtype=np.float32)
+    pts2_pixel = np.array([denormalize(K, p) for p in pts2], dtype=np.float32)
+
+    _, R, t, mask = cv2.recoverPose(E, pts1_pixel, pts2_pixel, K)
+
+    # Build homogeneous transformation matrix Rt
+    Rt = np.eye(4)
+    Rt[:3, :3] = R
+    Rt[:3, 3] = t.squeeze()
+
+    return Rt
+
+
 
 def extract_features(img):
     orb = cv2.ORB_create()
@@ -66,7 +69,7 @@ def extract_features(img):
 
     return np.array([(kp.pt[0], kp.pt[1]) for kp in kps]), des
 
-def match_frames(f1, f2):
+def match_frames(f1, f2, K):
     # init matcher
     bf = cv2.BFMatcher(cv2.NORM_HAMMING)
     matches = bf.knnMatch(f1.des, f2.des, k=2)
@@ -94,6 +97,8 @@ def match_frames(f1, f2):
     if len(ret) < 8:
         print(f"Too few matches ({len(ret)}), skipping frame")
         return None, None, None
+    
+    print("Number of matches : ", len(ret))
 
     ret = np.array(ret)
     idx1 = np.array(idx1)
@@ -109,7 +114,7 @@ def match_frames(f1, f2):
     # Ignore outliers
     ret = ret[inliers]
     # get the R and T matrices 
-    Rt = extractPose(model.params)
+    Rt = extractPose(model.params, ret[:, 0], ret[:, 1], K)
 
     return idx1[inliers], idx2[inliers], Rt
 
@@ -134,16 +139,14 @@ def triangulate(pose1, pose2, pts1, pts2):
     pose1_inv = np.linalg.inv(pose1)
     pose2_inv = np.linalg.inv(pose2)
     
-    for i, (p1, p2) in enumerate(zip(add_ones(pts1), add_ones(pts2))):
+    for i, p in enumerate(zip(add_ones(pts1), add_ones(pts2))):
         A = np.zeros((4, 4))
-        A[0] = p1[0] * pose1_inv[2] - pose1_inv[0]
-        A[1] = p1[1] * pose1_inv[2] - pose1_inv[1]
-        A[2] = p2[0] * pose2_inv[2] - pose2_inv[0]
-        A[3] = p2[1] * pose2_inv[2] - pose2_inv[1]
-        
+        A[0] = p[0][0] * pose1_inv[2] - pose1_inv[0]
+        A[1] = p[0][1] * pose1_inv[2] - pose1_inv[1]
+        A[2] = p[1][0] * pose2_inv[2] - pose2_inv[0]
+        A[3] = p[1][1] * pose2_inv[2] - pose2_inv[1]
         _, _, vt = np.linalg.svd(A)
-        ret[i] = vt[-1]
+        ret[i] = vt[3]
 
-    # Return the 3D points in homogeneous coordinates
     return ret
 
