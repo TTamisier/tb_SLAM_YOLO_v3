@@ -6,14 +6,19 @@ def detect_objects(frame):
     results = model(frame)
 
     detections = []
-    for result in results:  # results est une liste de Results
-        for box in result.boxes:  # Chaque result.boxes contient les boxes détectées
-            x1, y1, x2, y2 = box.xyxy[0].cpu().numpy()
-            class_label = model.names[int(box.cls[0])]
+    for result in results:  
+        boxes = result.boxes
+
+        if boxes is None or len(boxes) == 0:
+            continue
+
+        xyxy = boxes.xyxy.cpu().numpy()   # (n, 4)
+        classes = boxes.cls.cpu().numpy() # (n,)
+
+        for box, cls_id in zip(xyxy, classes):
+            x1, y1, x2, y2 = box
+            class_label = model.names[int(cls_id)]
             detections.append({'bbox': (x1, y1, x2, y2), 'class_label': class_label})
 
     return detections
 
-def detection_process(frame):
-    detections= detect_objects(frame)
-    return detections

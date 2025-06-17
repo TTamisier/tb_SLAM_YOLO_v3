@@ -19,34 +19,44 @@ class Frame(object):
         self.id = len(mapp.frames)
         mapp.frames.append(self)
 
-        pts, self.des = extract_features(img)
+        pts, self.des, kps = extract_features(img)
 
         if self.des is not None:
             self.pts = normalize(self.Kinv, pts)
+            self.kps = kps 
 
-def add_ones(x):
-    # concatenates the original array x with the column of ones along the second axis (columns). 
-    # This converts the N×2 array to an N×3 array where each point is represented 
-    # in homogeneous coordinates as [x,y,1].
-    return np.concatenate([x, np.ones((x.shape[0], 1))], axis=1)
+        self.keypoint_labels = [None] * len(self.kps)
+    
+    def associate_labels_with_keypoints(self, detections):
+        """Associe une classe YOLO à chaque keypoint si elle est dans un bbox."""
+        print(f"[INFO] Associating keypoints with YOLO detections for Frame {self.id}")
+        self.keypoint_labels = [None] * len(self.kps)
+        for i, kp in enumerate(self.kps):
+            u, v = kp.pt
+            for det in detections:
+                x1, y1, x2, y2 = det["bbox"]
+                if x1 <= u <= x2 and y1 <= v <= y2:
+                    self.keypoint_labels[i] = det["class_label"]
+                    # print(f"[INFO] Keypoint {i} assigned label '{det['class_label']}', bbox={det['bbox']}")
+                    break  # first match is enough
 
-def extractPose(F, pts1, pts2, K):
-    # Compute Essential matrix
-    E = K.T @ F @ K
 
-    # Recover pose
-    pts1_pixel = np.array([denormalize(K, p) for p in pts1], dtype=np.float32)
-    pts2_pixel = np.array([denormalize(K, p) for p in pts2], dtype=np.float32)
-
-    _, R, t, mask = cv2.recoverPose(E, pts1_pixel, pts2_pixel, K)
-
-    # Build homogeneous transformation matrix Rt
-    Rt = np.eye(4)
-    Rt[:3, :3] = R
-    Rt[:3, 3] = t.squeeze()
-
-    return Rt
-
+def extractPose(F):
+    W = np.mat([[0,-1,0],[1,0,0],[0,0,1]])
+    U,d,Vt = np.linalg.svd(F)
+    assert np.linalg.det(U) > 0
+    if np.linalg.det(Vt) < 0:
+        Vt *= -1
+    R = np.dot(np.dot(U, W), Vt)
+    if np.sum(R.diagonal()) < 0:
+        R = np.dot(np.dot(U, W.T), Vt)
+    t = U[:, 2]
+    ret = np.eye(4)
+    ret[:3, :3] = R
+    ret[:3, 3] = t
+    print(f"[INFO] Fundamental matrix singular values: {d}")
+    print(f"[INFO] Triangulated {len(ret)} points.")
+    return ret
 
 
 def extract_features(img):
@@ -67,7 +77,7 @@ def extract_features(img):
 
     print("number of keypoints : ", len(kps))
 
-    return np.array([(kp.pt[0], kp.pt[1]) for kp in kps]), des
+    return np.array([(kp.pt[0], kp.pt[1]) for kp in kps]), des, kps
 
 def match_frames(f1, f2, K):
     # init matcher
@@ -114,9 +124,15 @@ def match_frames(f1, f2, K):
     # Ignore outliers
     ret = ret[inliers]
     # get the R and T matrices 
-    Rt = extractPose(model.params, ret[:, 0], ret[:, 1], K)
+    Rt = extractPose(model.params)
 
     return idx1[inliers], idx2[inliers], Rt
+
+def add_ones(x):
+    # concatenates the original array x with the column of ones along the second axis (columns). 
+    # This converts the N×2 array to an N×3 array where each point is represented 
+    # in homogeneous coordinates as [x,y,1].
+    return np.concatenate([x, np.ones((x.shape[0], 1))], axis=1)
 
 def normalize(Kinv, pts):
     # The inverse camera intrinsic matrix 𝐾 − 1 transforms 2D homogeneous points 
@@ -150,3 +166,14 @@ def triangulate(pose1, pose2, pts1, pts2):
 
     return ret
 
+def compute_pose_and_triangulate(f1, f2, K):
+    """Match frames, compute pose, and triangulate points."""
+    idx1, idx2, Rt = match_frames(f1, f2, K)
+    
+    if Rt is None:
+        return None, None, None
+        
+    f1.pose = np.dot(f2.pose, Rt)
+    pts4d = triangulate(f1.pose, f2.pose, f1.pts[idx1], f2.pts[idx2])
+    pts4d /= pts4d[:, 3:]
+    return idx1, idx2, pts4d

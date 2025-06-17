@@ -40,3 +40,11 @@ class Point(object):
 
     def add_detected_class(self, labels):
         self.cls.append(labels)
+
+    @property
+    def observations(self):
+        """
+        Combine frames and idxs into a list of observations.
+        Each observation is a tuple (frame, idx).
+        """
+        return list(zip(self.frames, self.idxs))

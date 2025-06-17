@@ -1,6 +1,9 @@
 import sdl2
 import sdl2.ext
 import cv2
+import open3d as o3d
+
+o3d.visualization.webrtc_server.enable_webrtc()
 
 class Display(object):
     def __init__(self, W, H):
@@ -8,6 +11,7 @@ class Display(object):
         self.window = sdl2.ext.Window("SLAM", size=(W, H))
         self.window.show()
         self.W, self.H = W, H
+
 
     def paint(self, img):
         img = cv2.resize(img, (self.W, self.H))
@@ -25,3 +29,19 @@ class Display(object):
         # Refreshes the window to display the updated surface.
         self.window.refresh()
 
+    def display_3d_points(self, points):
+        vis = o3d.visualization.Visualizer()
+        vis.create_window(window_name="3D Viewer", width=self.W, height=self.H, visible=True)
+
+        # Create a PointCloud object
+        point_cloud = o3d.geometry.PointCloud()
+        point_cloud.points = o3d.utility.Vector3dVector(points)
+
+        # Add the point cloud to the visualizer
+        vis.add_geometry(point_cloud)
+
+        # Run → cette fonction bloque jusqu'à ce que l'utilisateur ferme la fenêtre
+        vis.run()
+
+        # Clean up
+        vis.destroy_window()

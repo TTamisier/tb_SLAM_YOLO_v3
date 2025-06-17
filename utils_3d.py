@@ -2,31 +2,64 @@ import open3d as o3d
 import os
 import numpy as np
 from datetime import datetime
+from collections import defaultdict
+
+# Exemple simple de palette (ajuste si tu as plus de classes)
+YOLO_CLASS_COLORS = {
+    'person': [1, 0, 0],     # Rouge
+    'chair': [0, 0, 1],      # Bleu
+    'bottle': [1, 1, 0],     # Jaune
+    'cup': [1, 0, 1],        # Magenta
+    'tv': [0, 1, 1],         # Cyan
+}
+
+def get_color_for_label(label):
+    return YOLO_CLASS_COLORS.get(label, [0, 1, 0])  # Vert par défaut
 
 def export_pcd_to_ply(mapp_pts, path=""):
-    # Assume mapp_pts is a list of 3D points obtained from the previous code
-    mapp_pts = np.array(mapp_pts)  # Convert to a NumPy array if it's not already
+    """
+    Exporte un nuage de points Open3D avec couleurs selon classes détectées.
 
-    # Create a PointCloud object
+    mapp_pts: liste de Point (ayant pt[:3] et .cls)
+    """
+    positions = np.array([p.pt[:3] for p in mapp_pts])
     pcd = o3d.geometry.PointCloud()
+    pcd.points = o3d.utility.Vector3dVector(positions)
 
-    # Convert the NumPy array to Open3D format
-    pcd.points = o3d.utility.Vector3dVector(mapp_pts[:, :3])
+    colors = []
+    for p in mapp_pts:
+        if p.cls:
+            # Choisir la première classe (ou moyenne des couleurs)
+            color = get_color_for_label(p.cls[0])
+        else:
+            color = [0, 1, 0]  # vert par défaut
+        colors.append(color)
 
-    # Create an array of white colors
-    colors = np.zeros((mapp_pts.shape[0], 3))
-    colors[:, 1] = 1  # Set the green channel to 1
-    # Assign the colors to the point cloud
+    pcd.colors = o3d.utility.Vector3dVector(np.array(colors))
+
+    filename = "output" + datetime.today().strftime('%m-%d-%H-%M-%S') + ".ply"
+    success = o3d.io.write_point_cloud(os.path.join(path, filename), pcd, write_ascii=True)
+    if success:
+        print(f"[PLY] Points exportés sous {filename}")
+    else:
+        print("[PLY] Échec de l'export.")
+
+def export_poses_to_ply(pose_list, path=""):
+    if pose_list[0].shape == (4, 4):
+        positions = np.array([pose[:3, 3] for pose in pose_list])
+    else:
+        positions = np.array(pose_list)
+
+    pcd = o3d.geometry.PointCloud()
+    pcd.points = o3d.utility.Vector3dVector(positions)
+    colors = np.zeros((positions.shape[0], 3))
+    colors[:, 0] = 1  # rouge
     pcd.colors = o3d.utility.Vector3dVector(colors)
 
-    filename = "output" + datetime.today().strftime('%m-%d-%H-%M-%S')
-
-    ret = o3d.io.write_point_cloud(
-        os.path.join(path, f"{filename}.ply"),
-        pcd,
-        write_ascii=True
-    )
-    if ret:
-        print("Fichier PLY sauvegardé sous 'output.ply'")
+    filename = "poses_" + datetime.today().strftime('%m-%d-%H-%M-%S') + ".ply"
+    fullpath = os.path.join(path, filename)
+    success = o3d.io.write_point_cloud(fullpath, pcd, write_ascii=True)
+    if success:
+        print(f"[PLY] Poses exportées sous {filename}")
     else:
-        print("La sauvegarde du fichier PLY à échoué")
+        print("[PLY] Échec de l'export.")
