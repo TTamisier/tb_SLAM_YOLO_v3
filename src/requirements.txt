@@ -1,0 +1,4 @@
+opencv
+scikit-image
+g2o
+pytest

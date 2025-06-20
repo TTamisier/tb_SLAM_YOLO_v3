@@ -1,0 +1,11 @@
+pangolin/
+Pangolin/
+SDL2-2.32.2/
+__pycache__/
+data/
+exports/
+.pytest_cache/
+old/
+*.pt
+*.whl
+structure.md
