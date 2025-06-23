@@ -52,43 +52,6 @@ def match_frames(f1, f2):
 
     return ret, idx1, idx2
 
-
-def estimate_pose(frame1, frame2, matches, K):
-    pts1 = np.float32([frame1.keypoints[m.queryIdx].pt for m in matches])
-    pts2 = np.float32([frame2.keypoints[m.trainIdx].pt for m in matches])
-
-    F, inliers = cv2.findFundamentalMat(pts1, pts2, cv2.FM_RANSAC)
-
-    # Extract the inliers (selon Le Chat de Mistral)
-    pts1_inliers = pts1[inliers.ravel() == 1]
-    pts2_inliers = pts2[inliers.ravel() == 1]
-
-    # Compute the Essential matrix using the camera's intrinsic parameters
-    E = K.T @ F @ K
-
-    _, R, t, mask = cv2.recoverPose(E, pts1_inliers, pts2_inliers, K)
-    t = t.flatten()
-
-    Rt = np.eye(4)
-    Rt[:3, :3] = R
-    Rt[:3, 3] = t
-
-    return Rt
-
-def estimate_pose_2(matches, idx1, idx2):
-
-    model, inliers = ransac((matches[:, 0], 
-                            matches[:, 1]), FundamentalMatrixTransform, 
-                            min_samples=8, residual_threshold=0.005, 
-                            max_trials=200)
-    
-    
-    matches = matches[inliers]
-    Rt = get_Rt(model.params)
-
-    return idx1[inliers], idx2[inliers], Rt
-
-
 def get_Rt(F):
     W = np.mat([[0,-1,0],[1,0,0],[0,0,1]])
     U,d,Vt = np.linalg.svd(F)
@@ -99,12 +62,34 @@ def get_Rt(F):
     if np.sum(R.diagonal()) < 0:
         R = np.dot(np.dot(U, W.T), Vt)
     t = U[:, 2]
-    Rt = np.eye(4)
-    Rt[:3, :3] = R
-    Rt[:3, 3] = t
-    print(f"[INFO] Fundamental matrix singular values: {d}")
-    print(f"[INFO] Triangulated {len(Rt)} points.")
-    return Rt
+    ret = np.eye(4)
+    ret[:3, :3] = R
+    ret[:3, 3] = t
+    print(d)
+    return ret
+
+def estimate_pose(matches, idx1, idx2, K):
+    # matches : Nx2 array of point pairs
+    pts1 = matches[:, 0]
+    pts2 = matches[:, 1]
+
+    # RANSAC sur F
+    model, inliers = ransac(
+        (pts1, pts2),
+        FundamentalMatrixTransform,
+        min_samples=8,
+        residual_threshold=0.01,
+        max_trials=200
+    )
+
+    Rt = get_Rt(model.params)
+
+    # Mise à jour des indices
+    idx1_inliers = idx1[inliers]
+    idx2_inliers = idx2[inliers]
+    
+    return idx1_inliers, idx2_inliers, Rt
+
 
 
 def triangulate(pose1, pose2, pts1, pts2):

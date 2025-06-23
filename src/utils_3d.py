@@ -22,15 +22,8 @@ def export_pcd_to_ply(mapp_pts, path=""):
 
     mapp_pts: liste de Point (ayant coord4D)
     """
-    # Convert 4D homogeneous to 3D, handle division by zero
-    positions = []
-    for p in mapp_pts:
-        w = p.coord4D[3] if p.coord4D.shape[0] > 3 else 1.0
-        if w != 0:
-            positions.append(p.coord4D[:3] / w)
-        else:
-            positions.append(p.coord4D[:3])
-    positions = np.array(positions)
+    # Assume mapp_pts contains homogeneous 4D vectors; convert to 3D by dividing by w
+    positions = np.array([p.coord4D[:3] / p.coord4D[3] if p.coord4D[3] != 0 else p.coord4D[:3] for p in mapp_pts])
     pcd = o3d.geometry.PointCloud()
     pcd.points = o3d.utility.Vector3dVector(positions)
 

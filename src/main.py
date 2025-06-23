@@ -8,10 +8,10 @@ import sys
 import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from frontend_algorithms import extract_features, match_frames, estimate_pose, triangulate, estimate_pose_2, add_ones, denormalize
+from frontend_algorithms import extract_features, match_frames, estimate_pose, triangulate, add_ones, denormalize
 from yolo import detect_objects
 from classes import Point, Frame, Map
-from utils_3d import export_pcd_to_ply
+from utils_3d import export_pcd_to_ply, export_poses_to_ply
 from display import Display
 
 logger = logging.getLogger(__name__)
@@ -49,28 +49,27 @@ def process_frame(image, image_path) -> None :
 
     # SLAM : Estimate pose
     logger.info("SLAM : Estimating Pose")
-    # Rt = estimate_pose(frame_1, frame_2, matches, K)
-    # frame_1.pose = np.dot(frame_2.pose, Rt)
 
-    idx1, idx2, Rt = estimate_pose_2(matches, idx1, idx2)
-    frame_1.pose = np.dot(frame_2.pose, Rt)
+    idx1, idx2, Rt = estimate_pose(matches, idx1, idx2, K)
+    frame_1.pose = np.dot(Rt, frame_2.pose)
 
     # SLAM : Triangulation
     logger.info("SLAM : Triangulating 3D coordinates")
-    pts1 = np.array([frame_1.keypoints[i].pt for i in idx1], dtype=np.float32)
-    pts2 = np.array([frame_2.keypoints[i].pt for i in idx2], dtype=np.float32)
-    pts4d = triangulate(frame_1.pose, frame_2.pose, pts1, pts2)
-    pts3d = pts4d[:, :3] / pts4d[:, 3, np.newaxis]
-    print(len(pts3d))
+    pts4d = triangulate(frame_2.pose, frame_1.pose, frame_2.pts[idx2], frame_1.pts[idx1])
 
-    for idx, pt in enumerate(pts4d):
+    pts4d /= pts4d[:, 3:]
+    good_pts4d = (np.abs(pts4d[:, 3]) > 0.005) & (pts4d[:, 2] > 0)
+
+    for i, pt in enumerate(pts4d):
+        if not good_pts4d[i]:
+            continue
         p = Point(pt, mapp)
         # Add observations for both frames using idx1 and idx2
-        p.add_observation(frame_1, idx1[idx])
-        p.add_observation(frame_2, idx2[idx])
+        p.add_observation(frame_1, idx1[i])
+        p.add_observation(frame_2, idx2[i])
         # Optionally, link the point to the frame's keypoint
-        frame_1.point_indices[idx1[idx]] = p
-        frame_2.point_indices[idx2[idx]] = p
+        frame_1.point_indices[idx1[i]] = p
+        frame_2.point_indices[idx2[i]] = p
 
     
     for pt1, pt2 in zip(frame_1.pts[idx1], frame_2.pts[idx2]):
@@ -126,6 +125,7 @@ def main():
             break
 
     export_pcd_to_ply(mapp.points, "data/exports/point_clouds")
+    export_poses_to_ply([f.pose for f in mapp.frames], "data/exports/poses")
 
 if __name__ == "__main__":
     main()

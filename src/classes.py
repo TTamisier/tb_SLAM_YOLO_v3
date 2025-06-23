@@ -24,9 +24,11 @@ class Frame(object):
         self.Kinv = np.linalg.inv(self.K)
 
         self.origin_img = img # Path to image
+
         self.keypoints = None # List of keypoints
         self.pts = []
         self.descriptors = None # List of descriptors of keypoints
+        
         self.bboxes = []
         self.pose = np.eye(4) # Camera pose of frame
         self.id = len(mapp.frames) # Unique ID for frame
