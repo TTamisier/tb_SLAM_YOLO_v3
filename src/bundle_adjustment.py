@@ -13,7 +13,7 @@ def bundle_adjustment(map_obj, fix_first_frame=True):
     optimizer.add_parameter(cam)
 
     # Ajout des frames (poses)
-    for f in map_obj.frames:
+    for f in tqdm(map_obj.frames, desc="Ajout des poses", total=len(map_obj.frames)):
         pose = g2o.SE3Quat(f.pose[:3, :3], f.pose[:3, 3])
         v_se3 = g2o.VertexSE3Expmap()
         v_se3.set_id(f.id)
@@ -24,7 +24,7 @@ def bundle_adjustment(map_obj, fix_first_frame=True):
     point_id = 1000  # Décalage pour ne pas entrer en collision avec les poses
 
     # Ajout des points + observations
-    for p in map_obj.points:
+    for p in tqdm(map_obj.points, desc="Ajout des points", total=len(map_obj.points)):
         if len(p.observations) < 2:
             continue
 

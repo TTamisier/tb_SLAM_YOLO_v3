@@ -1,11 +1,10 @@
 import logging
 import cv2
 import os
+import time
 import numpy as np
-
-
 import sys
-import os
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from frontend_algorithms import extract_features, match_frames, estimate_pose, triangulate, add_ones, denormalize
@@ -14,7 +13,6 @@ from classes import Point, Frame, Map
 from utils_3d import export_pcd_to_ply, export_poses_to_ply
 from display import Display
 from bundle_adjustment import bundle_adjustment
-import time
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -29,7 +27,7 @@ cx = 318.6
 cy = 255.3
 K = np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]])
 
-BA_FREQ = 10
+BA_FREQ = 25
 ba_timer = 0
 
 display = Display(W, H)
@@ -62,6 +60,7 @@ def process_frame(image, image_path) -> None :
     frame_1 = mapp.frames[-1]
     frame_2 = mapp.frames[-2]
     matches, idx1, idx2 = match_frames(frame_1, frame_2)
+
 
     if matches is None:
         return
@@ -103,6 +102,29 @@ def process_frame(image, image_path) -> None :
 
     display.paint(image)
 
+    # YOLO : Assign detected objects to points
+    '''
+    for each frame
+        for each keypoint 
+            is the keypoint inside a bbox?
+            if yes, add bbox label to point
+            if no, continue
+
+    '''
+    for bbox in frame.bboxes:
+        x1, y1, x2, y2 = bbox["bbox"]
+        label = bbox["class_label"]
+        # Convert to keypoint coordinates
+        x1, y1 = int(x1 * W), int(y1 * H)
+        x2, y2 = int(x2 * W), int(y2 * H)
+
+        for idx, pt in enumerate(frame.pts):
+            u, v = denormalize(K, pt)
+            if x1 <= u <= x2 and y1 <= v <= y2:
+                point = frame.point_indices.get(idx)
+                if point is not None:
+                    point.cls = [label]
+
     # SLAM : Bundle Adjustment
     if ba_timer == BA_FREQ:
         logger.info("SLAM : Running Bundle adjustment")
@@ -120,16 +142,18 @@ def process_frame(image, image_path) -> None :
 
 
 def main():
-    # Define dataset path
     frame_directory = "data/datasets/rgbd_dataset_freiburg1_xyz/rgb/"
+    #frame_directory = "/mnt/c/Users/tomta/Documents/10-19_Travail/10_HEIA/Travail_Bachelor/Datasets/EUROC/V2_01_easy/mav0/cam0/data"
     logger.info(f"Using dataset {frame_directory}")
 
     files = os.listdir(frame_directory)
     files.sort()
 
+    print(f"Found {len(files)} images in {frame_directory}")
+
     start_time = time.time()
 
-    for img in files:
+    for img in files[:50]:
         frame = cv2.imread(os.path.join(frame_directory, img))
         if frame is not None:
             logger.info(f"Processing image {img}")

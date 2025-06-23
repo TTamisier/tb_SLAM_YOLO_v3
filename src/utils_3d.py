@@ -3,6 +3,8 @@ import os
 import numpy as np
 from datetime import datetime
 from collections import defaultdict
+import hashlib
+import colorsys
 
 # Exemple simple de palette (ajuste si tu as plus de classes)
 YOLO_CLASS_COLORS = {
@@ -13,8 +15,17 @@ YOLO_CLASS_COLORS = {
     'tv': [0, 1, 1],         # Cyan
 }
 
-def get_color_for_label(label):
-    return YOLO_CLASS_COLORS.get(label, [0, 1, 0])  # Vert par défaut
+def get_color_from_label(label, saturation=0.65, lightness=0.5):
+    """
+    Génère une couleur RGB (0-1) agréable à partir du hash du label,
+    en utilisant l'espace HSL (Hue-Saturation-Lightness).
+    """
+    hash_val = int(hashlib.sha256(label.encode()).hexdigest(), 16)
+    hue = (hash_val % 360) / 360.0  # angle de teinte (0-1)
+
+    # Conversion HSL → RGB
+    r, g, b = colorsys.hls_to_rgb(hue, lightness, saturation)
+    return r, g, b
 
 def export_pcd_to_ply(mapp_pts, path=""):
     """
@@ -31,7 +42,8 @@ def export_pcd_to_ply(mapp_pts, path=""):
     colors = []
     for p in mapp_pts:
         if hasattr(p, 'cls') and p.cls:
-            color = get_color_for_label(p.cls[0])
+            r, g, b = get_color_from_label(p.cls[0])
+            color = [r, g, b]
         else:
             color = [0, 1, 0]  # vert par défaut
         colors.append(color)
