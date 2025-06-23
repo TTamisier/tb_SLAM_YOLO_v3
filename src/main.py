@@ -13,11 +13,30 @@ from yolo import detect_objects
 from classes import Point, Frame, Map
 from utils_3d import export_pcd_to_ply, export_poses_to_ply
 from display import Display
+from bundle_adjustment import bundle_adjustment
+import time
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
+mapp = Map()
+
+# Camera intrinsics
+W, H = 640, 480
+fx = 517.3
+fy = 516.5
+cx = 318.6
+cy = 255.3
+K = np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]])
+
+BA_FREQ = 10
+ba_timer = 0
+
+display = Display(W, H)
+
+
 def process_frame(image, image_path) -> None :
+    global ba_timer
     image = cv2.resize(image, (W, H))
     frame = Frame(image_path, mapp, K)
 
@@ -85,7 +104,10 @@ def process_frame(image, image_path) -> None :
     display.paint(image)
 
     # SLAM : Bundle Adjustment
-    logger.info("SLAM : Running Bundle adjustment")
+    if ba_timer == BA_FREQ:
+        logger.info("SLAM : Running Bundle adjustment")
+        bundle_adjustment(mapp)
+        ba_timer = 0
 
     # SLAM : Loop Closure
     logger.info("SLAM : Running Loop closure")
@@ -93,19 +115,8 @@ def process_frame(image, image_path) -> None :
     # SLAM : Optimization
     logger.info("SLAM : Running Map optimization")
 
+    ba_timer += 1
     pass
-
-mapp = Map()
-
-# Camera intrinsics
-W, H = 640, 480
-fx = 517.3
-fy = 516.5
-cx = 318.6
-cy = 255.3
-K = np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]])
-
-display = Display(W, H)
 
 
 def main():
@@ -116,13 +127,18 @@ def main():
     files = os.listdir(frame_directory)
     files.sort()
 
-    for img in files[:200]:
+    start_time = time.time()
+
+    for img in files:
         frame = cv2.imread(os.path.join(frame_directory, img))
         if frame is not None:
             logger.info(f"Processing image {img}")
             process_frame(frame, img)
         else:
             break
+
+    end_time = time.time()
+    logger.info(f"Total execution time: {end_time - start_time:.2f} seconds")
 
     export_pcd_to_ply(mapp.points, "data/exports/point_clouds")
     export_poses_to_ply([f.pose for f in mapp.frames], "data/exports/poses")
