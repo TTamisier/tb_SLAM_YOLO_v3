@@ -1,11 +1,10 @@
 import logging
 import cv2
 import os
+import time
 import numpy as np
-
-
 import sys
-import os
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from frontend_algorithms import extract_features, match_frames, estimate_pose, triangulate, add_ones, denormalize
@@ -13,18 +12,40 @@ from yolo import detect_objects
 from classes import Point, Frame, Map
 from utils_3d import export_pcd_to_ply, export_poses_to_ply
 from display import Display
+from bundle_adjustment import bundle_adjustment
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
+mapp = Map()
+
+# Camera intrinsics
+W, H = 640, 480
+fx = 517.3
+fy = 516.5
+cx = 318.6
+cy = 255.3
+K = np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]])
+
+BA_FREQ = 25
+ba_timer = 0
+
+display = Display(W, H)
+
+
 def process_frame(image, image_path) -> None :
+    global ba_timer
     image = cv2.resize(image, (W, H))
     frame = Frame(image_path, mapp, K)
 
     # SLAM : Extract features
     logger.info("SLAM : Extracting features")
-    keypoints, descriptors, pts = extract_features(image)
-    frame.keypoints = keypoints
+    result = extract_features(image)
+    if result is None or len(result) != 3:
+        keypoints, descriptors, pts = [], None, np.array([])
+    else:
+        keypoints, descriptors, pts = result
+    frame.keypoints = list(keypoints) if keypoints is not None else []
     frame.descriptors = descriptors
 
     frame.pts = np.dot(frame.Kinv, add_ones(pts).T).T[:, 0:2]
@@ -43,6 +64,7 @@ def process_frame(image, image_path) -> None :
     frame_1 = mapp.frames[-1]
     frame_2 = mapp.frames[-2]
     matches, idx1, idx2 = match_frames(frame_1, frame_2)
+
 
     if matches is None:
         return
@@ -84,8 +106,26 @@ def process_frame(image, image_path) -> None :
 
     display.paint(image)
 
+    # YOLO : Assign detected objects to points
+    # For each keypoint in the current frame, check if it falls inside any bbox
+    if frame.keypoints is not None:
+        for idx, kp in enumerate(frame.keypoints):
+            # Keypoint coordinates
+            if hasattr(kp, 'pt'):
+                x, y = kp.pt
+            else:
+                x, y = kp[0], kp[1]
+            for det in frame.bboxes:
+                if point_in_bbox((x, y), det) and idx in frame.point_indices:
+                    point = frame.point_indices[idx]
+                    if det.class_id is not None:
+                        point.labels.append(det.class_id)
+
     # SLAM : Bundle Adjustment
-    logger.info("SLAM : Running Bundle adjustment")
+    if ba_timer == BA_FREQ:
+        logger.info("SLAM : Running Bundle adjustment")
+        bundle_adjustment(mapp)
+        ba_timer = 0
 
     # SLAM : Loop Closure
     logger.info("SLAM : Running Loop closure")
@@ -93,28 +133,22 @@ def process_frame(image, image_path) -> None :
     # SLAM : Optimization
     logger.info("SLAM : Running Map optimization")
 
+    ba_timer += 1
+
     pass
-
-mapp = Map()
-
-# Camera intrinsics
-W, H = 640, 480
-fx = 517.3
-fy = 516.5
-cx = 318.6
-cy = 255.3
-K = np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]])
-
-display = Display(W, H)
 
 
 def main():
-    # Define dataset path
     frame_directory = "data/datasets/rgbd_dataset_freiburg1_xyz/rgb/"
+    # frame_directory = "/mnt/c/Users/tomta/Documents/10-19_Travail/10_HEIA/Travail_Bachelor/Datasets/EUROC/V2_01_easy/mav0/cam0/data"
     logger.info(f"Using dataset {frame_directory}")
 
     files = os.listdir(frame_directory)
     files.sort()
+
+    print(f"Found {len(files)} images in {frame_directory}")
+
+    start_time = time.time()
 
     for img in files[:200]:
         frame = cv2.imread(os.path.join(frame_directory, img))
@@ -124,8 +158,23 @@ def main():
         else:
             break
 
+    bundle_adjustment(mapp)
+
+    end_time = time.time()
+    logger.info(f"Total execution time: {end_time - start_time:.2f} seconds")
+
     export_pcd_to_ply(mapp.points, "data/exports/point_clouds")
     export_poses_to_ply([f.pose for f in mapp.frames], "data/exports/poses")
+
+def point_in_bbox(pt, det_obj):
+    """
+    pt: (x, y) tuple or array
+    det_obj: DetectedObject instance
+    Returns True if pt is inside det_obj.bbox.
+    """
+    x, y = pt
+    x1, y1, x2, y2 = det_obj.bbox
+    return x1 <= x <= x2 and y1 <= y <= y2
 
 if __name__ == "__main__":
     main()
