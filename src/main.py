@@ -40,8 +40,12 @@ def process_frame(image, image_path) -> None :
 
     # SLAM : Extract features
     logger.info("SLAM : Extracting features")
-    keypoints, descriptors, pts = extract_features(image)
-    frame.keypoints = keypoints
+    result = extract_features(image)
+    if result is None or len(result) != 3:
+        keypoints, descriptors, pts = [], None, np.array([])
+    else:
+        keypoints, descriptors, pts = result
+    frame.keypoints = list(keypoints) if keypoints is not None else []
     frame.descriptors = descriptors
 
     frame.pts = np.dot(frame.Kinv, add_ones(pts).T).T[:, 0:2]
@@ -103,27 +107,21 @@ def process_frame(image, image_path) -> None :
     display.paint(image)
 
     # YOLO : Assign detected objects to points
-    '''
-    for each frame
-        for each keypoint 
-            is the keypoint inside a bbox?
-            if yes, add bbox label to point
-            if no, continue
-
-    '''
-    for bbox in frame.bboxes:
-        x1, y1, x2, y2 = bbox["bbox"]
-        label = bbox["class_label"]
-        # Convert to keypoint coordinates
-        x1, y1 = int(x1 * W), int(y1 * H)
-        x2, y2 = int(x2 * W), int(y2 * H)
-
-        for idx, pt in enumerate(frame.pts):
-            u, v = denormalize(K, pt)
-            if x1 <= u <= x2 and y1 <= v <= y2:
-                point = frame.point_indices.get(idx)
-                if point is not None:
-                    point.cls = [label]
+    # For each keypoint in the current frame, check if it falls inside any bbox
+    if frame.keypoints is not None:
+        for idx, kp in enumerate(frame.keypoints):
+            # Keypoint coordinates
+            if hasattr(kp, 'pt'):
+                x, y = kp.pt
+            else:
+                x, y = kp[0], kp[1]
+            for bbox in frame.bboxes:
+                # Assume bbox = [x1, y1, x2, y2, label] or [x1, y1, x2, y2] (label at -1)
+                label = bbox["class_label"]
+                if point_in_bbox((x, y), bbox) and idx in frame.point_indices:
+                    point = frame.point_indices[idx]
+                    if label is not None:
+                        point.labels.append(label)
 
     # SLAM : Bundle Adjustment
     if ba_timer == BA_FREQ:
@@ -138,12 +136,13 @@ def process_frame(image, image_path) -> None :
     logger.info("SLAM : Running Map optimization")
 
     ba_timer += 1
+
     pass
 
 
 def main():
     frame_directory = "data/datasets/rgbd_dataset_freiburg1_xyz/rgb/"
-    #frame_directory = "/mnt/c/Users/tomta/Documents/10-19_Travail/10_HEIA/Travail_Bachelor/Datasets/EUROC/V2_01_easy/mav0/cam0/data"
+    # frame_directory = "/mnt/c/Users/tomta/Documents/10-19_Travail/10_HEIA/Travail_Bachelor/Datasets/EUROC/V2_01_easy/mav0/cam0/data"
     logger.info(f"Using dataset {frame_directory}")
 
     files = os.listdir(frame_directory)
@@ -153,7 +152,7 @@ def main():
 
     start_time = time.time()
 
-    for img in files[:50]:
+    for img in files[:200]:
         frame = cv2.imread(os.path.join(frame_directory, img))
         if frame is not None:
             logger.info(f"Processing image {img}")
@@ -161,11 +160,23 @@ def main():
         else:
             break
 
+    bundle_adjustment(mapp)
+
     end_time = time.time()
     logger.info(f"Total execution time: {end_time - start_time:.2f} seconds")
 
     export_pcd_to_ply(mapp.points, "data/exports/point_clouds")
     export_poses_to_ply([f.pose for f in mapp.frames], "data/exports/poses")
+
+def point_in_bbox(pt, bbox):
+    """
+    pt: (x, y) tuple or array
+    bbox: [x1, y1, x2, y2, label] or [x1, y1, x2, y2] (label at -1)
+    Returns True if pt is inside bbox.
+    """
+    x, y = pt
+    x1, y1, x2, y2 = bbox["bbox"]
+    return x1 <= x <= x2 and y1 <= y <= y2
 
 if __name__ == "__main__":
     main()

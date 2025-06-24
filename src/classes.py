@@ -1,4 +1,5 @@
 import numpy as np
+from collections import Counter
 
 
 class Map(object):
@@ -13,9 +14,20 @@ class Point(object):
         self.coord4D = coord4D
         self.id = len(mapp.points)
         mapp.points.append(self)
+        self.labels = []
 
     def add_observation(self, frame_1, keypoint_idx):
         self.observations.append((frame_1, keypoint_idx))
+
+    def get_majority_label(self):
+        if not self.labels:
+            return None
+        # Majority vote
+        return Counter(self.labels).most_common(1)[0][0]
+
+    @property
+    def final_label(self):
+        return self.get_majority_label()
 
 
 class Frame(object):
@@ -25,9 +37,9 @@ class Frame(object):
 
         self.origin_img = img # Path to image
 
-        self.keypoints = None # List of keypoints
+        self.keypoints = [] # List of keypoints
         self.pts = []
-        self.descriptors = None # List of descriptors of keypoints
+        self.descriptors = [] # List of descriptors of keypoints
         
         self.bboxes = []
         self.pose = np.eye(4) # Camera pose of frame

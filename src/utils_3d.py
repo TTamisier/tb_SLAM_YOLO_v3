@@ -41,8 +41,9 @@ def export_pcd_to_ply(mapp_pts, path=""):
     # Optionally, add colors if available (e.g., p.cls)
     colors = []
     for p in mapp_pts:
-        if hasattr(p, 'cls') and p.cls:
-            r, g, b = get_color_from_label(p.cls[0])
+        label = getattr(p, 'final_label', None)
+        if label:
+            r, g, b = get_color_from_label(str(label))
             color = [r, g, b]
         else:
             color = [0, 1, 0]  # vert par défaut
