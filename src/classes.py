@@ -1,6 +1,19 @@
+from dataclasses import dataclass, field
+from typing import Tuple, List
 import numpy as np
 from collections import Counter
 
+@dataclass
+class DetectedObject:
+    bbox: Tuple[float, float, float, float]  # (x1, y1, x2, y2)
+    class_id: str
+    confidence: float = 1.0
+    frame_id: int = -1
+    associated_point_ids: List[int] = field(default_factory=list)
+
+    def __post_init__(self):
+        if self.associated_point_ids is None:
+            self.associated_point_ids = []
 
 class Map(object):
     def __init__(self):
@@ -41,7 +54,7 @@ class Frame(object):
         self.pts = []
         self.descriptors = [] # List of descriptors of keypoints
         
-        self.bboxes = []
+        self.bboxes: List[DetectedObject] = []
         self.pose = np.eye(4) # Camera pose of frame
         self.id = len(mapp.frames) # Unique ID for frame
         self.point_indices = {}  # keypoint_idx -> Point

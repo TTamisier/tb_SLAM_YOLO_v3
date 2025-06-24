@@ -115,13 +115,11 @@ def process_frame(image, image_path) -> None :
                 x, y = kp.pt
             else:
                 x, y = kp[0], kp[1]
-            for bbox in frame.bboxes:
-                # Assume bbox = [x1, y1, x2, y2, label] or [x1, y1, x2, y2] (label at -1)
-                label = bbox["class_label"]
-                if point_in_bbox((x, y), bbox) and idx in frame.point_indices:
+            for det in frame.bboxes:
+                if point_in_bbox((x, y), det) and idx in frame.point_indices:
                     point = frame.point_indices[idx]
-                    if label is not None:
-                        point.labels.append(label)
+                    if det.class_id is not None:
+                        point.labels.append(det.class_id)
 
     # SLAM : Bundle Adjustment
     if ba_timer == BA_FREQ:
@@ -168,14 +166,14 @@ def main():
     export_pcd_to_ply(mapp.points, "data/exports/point_clouds")
     export_poses_to_ply([f.pose for f in mapp.frames], "data/exports/poses")
 
-def point_in_bbox(pt, bbox):
+def point_in_bbox(pt, det_obj):
     """
     pt: (x, y) tuple or array
-    bbox: [x1, y1, x2, y2, label] or [x1, y1, x2, y2] (label at -1)
-    Returns True if pt is inside bbox.
+    det_obj: DetectedObject instance
+    Returns True if pt is inside det_obj.bbox.
     """
     x, y = pt
-    x1, y1, x2, y2 = bbox["bbox"]
+    x1, y1, x2, y2 = det_obj.bbox
     return x1 <= x <= x2 and y1 <= y <= y2
 
 if __name__ == "__main__":
