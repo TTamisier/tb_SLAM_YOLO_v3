@@ -32,13 +32,7 @@ ba_timer = 0
 
 display = Display(W, H)
 
-
-def process_frame(image, image_path) -> None :
-    global ba_timer
-    image = cv2.resize(image, (W, H))
-    frame = Frame(image_path, mapp, K)
-
-    # SLAM : Extract features
+def extract_features_for_frame(image, frame):
     logger.info("SLAM : Extracting features")
     result = extract_features(image)
     if result is None or len(result) != 3:
@@ -49,33 +43,26 @@ def process_frame(image, image_path) -> None :
     frame.descriptors = descriptors
 
     frame.pts = np.dot(frame.Kinv, add_ones(pts).T).T[:, 0:2]
-    
-    # YOLO : Detect objects
+
+def detect_objects_for_frame(image, frame):
     logger.info("YOLO : Detecting objects in frame")
     bboxes = detect_objects(image)
     frame.bboxes = bboxes
 
-    # Exit if first frame of stream
-    if frame.id == 0:
-        return
-
-    # SLAM : Match features
+def match_features_for_frame(frame_1, frame_2):
     logger.info("SLAM : Matching features")
-    frame_1 = mapp.frames[-1]
-    frame_2 = mapp.frames[-2]
     matches, idx1, idx2 = match_frames(frame_1, frame_2)
 
+    return matches, idx1, idx2
 
-    if matches is None:
-        return
-
-    # SLAM : Estimate pose
+def estimate_pose_for_frame(matches, idx1, idx2, frame_1, frame_2):
     logger.info("SLAM : Estimating Pose")
-
     idx1, idx2, Rt = estimate_pose(matches, idx1, idx2, K)
     frame_1.pose = np.dot(Rt, frame_2.pose)
 
-    # SLAM : Triangulation
+    return idx1, idx2, Rt
+
+def triangulate_for_frame(idx1, idx2, frame_1, frame_2):
     logger.info("SLAM : Triangulating 3D coordinates")
     pts4d = triangulate(frame_2.pose, frame_1.pose, frame_2.pts[idx2], frame_1.pts[idx1])
 
@@ -93,7 +80,9 @@ def process_frame(image, image_path) -> None :
         frame_1.point_indices[idx1[i]] = p
         frame_2.point_indices[idx2[i]] = p
 
-    
+    return pts4d
+
+def draw_feature_matches(image, frame_1, frame_2, idx1, idx2):
     for pt1, pt2 in zip(frame_1.pts[idx1], frame_2.pts[idx2]):
         u1, v1 = denormalize(K, pt1)
         u2, v2 = denormalize(K, pt2)
@@ -106,8 +95,7 @@ def process_frame(image, image_path) -> None :
 
     display.paint(image)
 
-    # YOLO : Assign detected objects to points
-    # For each keypoint in the current frame, check if it falls inside any bbox
+def assign_objects_to_points(frame):
     if frame.keypoints is not None:
         for idx, kp in enumerate(frame.keypoints):
             # Keypoint coordinates
@@ -121,6 +109,8 @@ def process_frame(image, image_path) -> None :
                     if det.class_id is not None:
                         point.labels.append(det.class_id)
 
+def backend_algorithms():
+    global ba_timer
     # SLAM : Bundle Adjustment
     if ba_timer == BA_FREQ:
         logger.info("SLAM : Running Bundle adjustment")
@@ -135,7 +125,52 @@ def process_frame(image, image_path) -> None :
 
     ba_timer += 1
 
-    pass
+def point_in_bbox(pt, det_obj):
+    """
+    pt: (x, y) tuple or array
+    det_obj: DetectedObject instance
+    Returns True if pt is inside det_obj.bbox.
+    """
+    x, y = pt
+    x1, y1, x2, y2 = det_obj.bbox
+    return x1 <= x <= x2 and y1 <= y <= y2
+
+def process_frame(image, image_path) -> None :
+    image = cv2.resize(image, (W, H))
+    frame = Frame(image_path, mapp, K)
+
+    # SLAM : Extract features
+    extract_features_for_frame(image, frame)
+    
+    # YOLO : Detect objects
+    detect_objects_for_frame(image, frame)
+
+    # Exit if first frame of stream
+    if frame.id == 0:
+        return
+
+    frame_1 = mapp.frames[-1]
+    frame_2 = mapp.frames[-2]
+
+    # SLAM : Match features
+    matches, idx1, idx2 = match_features_for_frame(frame_1, frame_2)
+
+    if matches is None:
+        return
+
+    # SLAM : Estimate pose
+    idx1, idx2, Rt = estimate_pose_for_frame(matches, idx1, idx2, frame_1, frame_2)
+
+    # SLAM : Triangulation
+    triangulate_for_frame(idx1, idx2, frame_1, frame_2)
+
+    draw_feature_matches(image, frame_1, frame_2, idx1, idx2)
+
+    # YOLO : Assign detected objects to points
+    assign_objects_to_points(frame)
+
+    backend_algorithms()
+
 
 
 def main():
@@ -150,7 +185,7 @@ def main():
 
     start_time = time.time()
 
-    for img in files[:200]:
+    for img in files[:20]:
         frame = cv2.imread(os.path.join(frame_directory, img))
         if frame is not None:
             logger.info(f"Processing image {img}")
@@ -162,19 +197,9 @@ def main():
 
     end_time = time.time()
     logger.info(f"Total execution time: {end_time - start_time:.2f} seconds")
-
     export_pcd_to_ply(mapp.points, "data/exports/point_clouds")
     export_poses_to_ply([f.pose for f in mapp.frames], "data/exports/poses")
 
-def point_in_bbox(pt, det_obj):
-    """
-    pt: (x, y) tuple or array
-    det_obj: DetectedObject instance
-    Returns True if pt is inside det_obj.bbox.
-    """
-    x, y = pt
-    x1, y1, x2, y2 = det_obj.bbox
-    return x1 <= x <= x2 and y1 <= y <= y2
 
 if __name__ == "__main__":
     main()
