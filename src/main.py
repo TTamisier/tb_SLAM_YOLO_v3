@@ -125,14 +125,9 @@ def backend_algorithms():
 
     ba_timer += 1
 
-def point_in_bbox(pt, det_obj):
-    """
-    pt: (x, y) tuple or array
-    det_obj: DetectedObject instance
-    Returns True if pt is inside det_obj.bbox.
-    """
-    x, y = pt
-    x1, y1, x2, y2 = det_obj.bbox
+def point_in_bbox(point, bbox):
+    x, y = point
+    x1, y1, x2, y2 = bbox.bbox
     return x1 <= x <= x2 and y1 <= y <= y2
 
 def process_frame(image, image_path) -> None :
@@ -193,10 +188,14 @@ def main():
         else:
             break
 
+    # Bundle adjustment final avant export
+    logger.info("Running final bundle adjustment before export")
     bundle_adjustment(mapp)
 
     end_time = time.time()
     logger.info(f"Total execution time: {end_time - start_time:.2f} seconds")
+    
+    # Export après le bundle adjustment
     export_pcd_to_ply(mapp.points, "data/exports/point_clouds")
     export_poses_to_ply([f.pose for f in mapp.frames], "data/exports/poses")
 

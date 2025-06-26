@@ -29,33 +29,46 @@ def get_color_from_label(label, saturation=0.65, lightness=0.5):
 
 def export_pcd_to_ply(mapp_pts, path=""):
     """
-    Exporte un nuage de points Open3D avec couleurs selon classes détectées.
+    Exporte deux nuages de points Open3D avec couleurs selon classes détectées:
+    - Un pour les coordonnées brutes (raw)
+    - Un pour les coordonnées optimisées (optimized)
 
-    mapp_pts: liste de Point (ayant coord4D)
+    mapp_pts: liste de Point (ayant coord4D, point3D_raw, point3D_optimized)
     """
-    # Assume mapp_pts contains homogeneous 4D vectors; convert to 3D by dividing by w
-    positions = np.array([p.coord4D[:3] / p.coord4D[3] if p.coord4D[3] != 0 else p.coord4D[:3] for p in mapp_pts])
-    pcd = o3d.geometry.PointCloud()
-    pcd.points = o3d.utility.Vector3dVector(positions)
-
-    # Optionally, add colors if available (e.g., p.cls)
-    colors = []
-    for p in mapp_pts:
-        label = getattr(p, 'final_label', None)
-        if label:
-            r, g, b = get_color_from_label(str(label))
-            color = [r, g, b]
+    timestamp = datetime.today().strftime('%m-%d-%H-%M-%S')
+    
+    # Fonction helper pour créer un point cloud
+    def create_point_cloud(positions, suffix):
+        pcd = o3d.geometry.PointCloud()
+        pcd.points = o3d.utility.Vector3dVector(positions)
+        
+        # Ajout des couleurs selon les labels
+        colors = []
+        for p in mapp_pts:
+            label = getattr(p, 'final_label', None)
+            if label:
+                r, g, b = get_color_from_label(str(label))
+                color = [r, g, b]
+            else:
+                color = [0, 1, 0]  # vert par défaut
+            colors.append(color)
+        pcd.colors = o3d.utility.Vector3dVector(np.array(colors))
+        
+        # Export
+        filename = f"output_{suffix}_{timestamp}.ply"
+        success = o3d.io.write_point_cloud(os.path.join(path, filename), pcd, write_ascii=True)
+        if success:
+            print(f"[PLY] Points {suffix} exportés sous {filename}")
         else:
-            color = [0, 1, 0]  # vert par défaut
-        colors.append(color)
-    pcd.colors = o3d.utility.Vector3dVector(np.array(colors))
-
-    filename = "output" + datetime.today().strftime('%m-%d-%H-%M-%S') + ".ply"
-    success = o3d.io.write_point_cloud(os.path.join(path, filename), pcd, write_ascii=True)
-    if success:
-        print(f"[PLY] Points exportés sous {filename}")
-    else:
-        print("[PLY] Échec de l'export.")
+            print(f"[PLY] Échec de l'export {suffix}.")
+    
+    # Export des coordonnées brutes
+    raw_positions = np.array([p.point3D_raw for p in mapp_pts])
+    create_point_cloud(raw_positions, "raw")
+    
+    # Export des coordonnées optimisées
+    optimized_positions = np.array([p.point3D_optimized for p in mapp_pts])
+    create_point_cloud(optimized_positions, "optimized")
 
 def export_poses_to_ply(pose_list, path=""):
     if pose_list[0].shape == (4, 4):
