@@ -2,9 +2,12 @@ import cv2
 import numpy as np
 from skimage.measure import ransac
 from skimage.transform import FundamentalMatrixTransform
-from classes import Frame
+from classes import Frame, Map, Point
+import logging
 
-def extract_features(img : np.ndarray):
+logger = logging.getLogger(__name__)
+
+def extract_features(img : np.ndarray, frame : Frame):
     '''
     Extract features from a given image with the ORB algorithm. 
 
@@ -16,6 +19,8 @@ def extract_features(img : np.ndarray):
         - desc: List of descriptors corresponding to the keypoints.
         - pts: Array of points in the image where keypoints were detected.
     '''
+    logger.info("SLAM : Extracting features")
+
     orb = cv2.ORB_create()
 
     # Convert to grayscale
@@ -30,8 +35,13 @@ def extract_features(img : np.ndarray):
     # Extraction
     kps = [cv2.KeyPoint(f[0][0], f[0][1], 20) for f in pts]
     kps, desc = orb.compute(gray_img, kps)
+    pts = np.array([(kp.pt[0], kp.pt[1]) for kp in kps])
 
-    return kps, desc, np.array([(kp.pt[0], kp.pt[1]) for kp in kps])
+    frame.keypoints = list(kps) if kps is not None else []
+    frame.descriptors = desc
+    frame.pts = np.dot(frame.Kinv, add_ones(pts).T).T[:, 0:2]
+
+    return None
 
 
 def match_frames(f1 : Frame, f2: Frame) -> tuple:
@@ -47,6 +57,8 @@ def match_frames(f1 : Frame, f2: Frame) -> tuple:
         - idx1: Indices of matched keypoints in the first frame.
         - idx2: Indices of matched keypoints in the second frame.
     '''
+    logger.info("SLAM : Matching features")
+
     # init matcher
     bf = cv2.BFMatcher(cv2.NORM_HAMMING)
     matches = bf.knnMatch(f1.descriptors, f2.descriptors, k=2)
@@ -101,7 +113,7 @@ def get_Rt(F : np.ndarray) -> np.ndarray:
     print(d)
     return ret
 
-def estimate_pose(matches: np.ndarray, idx1: np.ndarray, idx2: np.ndarray, K: np.ndarray) -> tuple :
+def estimate_pose(matches: np.ndarray, idx1: np.ndarray, idx2: np.ndarray, K: np.ndarray, frame_1: Frame, frame_2: Frame, T_BS: np.ndarray) -> tuple :
     '''
     Estimate the pose between two frames using RANSAC on the fundamental matrix.
 
@@ -116,6 +128,8 @@ def estimate_pose(matches: np.ndarray, idx1: np.ndarray, idx2: np.ndarray, K: np
         - idx2_inliers: Indices of inlier keypoints in the second frame.
         - Rt: 4x4 numpy array representing the estimated pose (rotation and translation).
     '''
+    logger.info("SLAM : Estimating pose")
+
     # matches : Nx2 array of point pairs
     pts1 = matches[:, 0]
     pts2 = matches[:, 1]
@@ -135,35 +149,89 @@ def estimate_pose(matches: np.ndarray, idx1: np.ndarray, idx2: np.ndarray, K: np
     idx1_inliers = idx1[inliers]
     idx2_inliers = idx2[inliers]
 
+    camera_pose = np.dot(Rt, frame_2.pose)
+    world_pose = transform_pose_to_world(camera_pose, T_BS)
+    frame_1.pose = world_pose
+
     return idx1_inliers, idx2_inliers, Rt
 
 
 
-def triangulate(pose1: np.ndarray, pose2: np.ndarray, pts1: np.ndarray, pts2: np.ndarray) -> np.ndarray:
-    ret = np.zeros((pts1.shape[0], 4))
+def triangulate(idx1: np.ndarray, idx2: np.ndarray, frame_1: Frame, frame_2: Frame, mapp: Map) -> np.ndarray:
+    logger.info("SLAM : Triangulating 3D coordinates")
 
-    pose1 = np.linalg.inv(pose1)
-    pose2 = np.linalg.inv(pose2)
+    # Utiliser seulement les points correspondants
+    pts1 = frame_1.pts[idx1]
+    pts2 = frame_2.pts[idx2]
+    
+    pts4d = np.zeros((len(idx1), 4))
+
+    pose1 = np.linalg.inv(frame_1.pose)
+    pose2 = np.linalg.inv(frame_2.pose)
 
     # Loop through each pair of corresponding points
-    for i, p in enumerate(zip(add_ones(pts1), add_ones(pts2))):
+    for i, (pt1, pt2) in enumerate(zip(add_ones(pts1), add_ones(pts2))):
         # Initialize the matrix A to hold the linear equations
         A = np.zeros((4, 4))
 
         # Populate the matrix A with the equations derived from the projection matrices and the points
-        A[0] = p[0][0] * pose1[2] - pose1[0]
-        A[1] = p[0][1] * pose1[2] - pose1[1]
-        A[2] = p[1][0] * pose2[2] - pose2[0]
-        A[3] = p[1][1] * pose2[2] - pose2[1]
+        A[0] = pt1[0] * pose1[2] - pose1[0]
+        A[1] = pt1[1] * pose1[2] - pose1[1]
+        A[2] = pt2[0] * pose2[2] - pose2[0]
+        A[3] = pt2[1] * pose2[2] - pose2[1]
 
         # Perform SVD on A
         _, _, vt = np.linalg.svd(A)
 
         # The solution is the last row of V transposed (V^T), corresponding to the smallest singular value
-        ret[i] = vt[3]
+        pts4d[i] = vt[3]
+
+    pts4d /= pts4d[:, 3:]
+    good_pts4d = (np.abs(pts4d[:, 3]) > 0.005) & (pts4d[:, 2] > 0)
+
+    for i, pt in enumerate(pts4d):
+        if not good_pts4d[i]:
+            continue
+            
+        # Vérifier si ce point existe déjà dans la map
+        descriptor_1 = frame_1.descriptors[idx1[i]]
+        descriptor_2 = frame_2.descriptors[idx2[i]]
+        
+        # Chercher dans les points existants
+        existing_point_1 = mapp.find_existing_point(descriptor_1, frame_1, idx1[i])
+        existing_point_2 = mapp.find_existing_point(descriptor_2, frame_2, idx2[i])
+        
+        if existing_point_1 is not None:
+            # Point déjà existant trouvé pour frame_1
+            mapp.update_point_position(existing_point_1, pt, frame_1, idx1[i])
+            # Lier aussi frame_2 si c'est le même point
+            if existing_point_1 == existing_point_2:
+                existing_point_1.add_observation(frame_2, idx2[i])
+                frame_2.point_indices[idx2[i]] = existing_point_1
+            else:
+                # Créer un nouveau point pour frame_2
+                p = Point(pt, mapp)
+                p.add_observation(frame_2, idx2[i])
+                frame_2.point_indices[idx2[i]] = p
+                
+        elif existing_point_2 is not None:
+            # Point déjà existant trouvé pour frame_2
+            mapp.update_point_position(existing_point_2, pt, frame_2, idx2[i])
+            # Créer un nouveau point pour frame_1
+            p = Point(pt, mapp)
+            p.add_observation(frame_1, idx1[i])
+            frame_1.point_indices[idx1[i]] = p
+            
+        else:
+            # Nouveau point - créer pour les deux frames
+            p = Point(pt, mapp)
+            p.add_observation(frame_1, idx1[i])
+            p.add_observation(frame_2, idx2[i])
+            frame_1.point_indices[idx1[i]] = p
+            frame_2.point_indices[idx2[i]] = p
 
     # Return the 3D points in homogeneous coordinates
-    return ret
+    return pts4d
 
 
 def add_ones(x: np.ndarray) -> np.ndarray:
@@ -176,3 +244,30 @@ def denormalize(K: np.ndarray, pt: np.ndarray) -> tuple:
     ret = np.dot(K, [pt[0], pt[1], 1.0])
     ret /= ret[2]
     return int(round(ret[0])), int(round(ret[1]))
+
+
+def initialize_first_frame_pose(frame, T_BS):
+    """Initialize the first frame's pose in world coordinates"""
+    # First frame starts at origin in camera coordinates
+    camera_pose = np.eye(4)
+    
+    # Transform to world coordinates
+    world_pose = transform_pose_to_world(camera_pose, T_BS)
+    frame.pose = world_pose
+    logger.info("Initialized first frame pose in world coordinates")
+
+def transform_pose_to_world(camera_pose, T_BS):
+    """Transform camera pose to world pose"""
+    # camera_pose is in camera frame
+    # T_BS transforms from body to sensor
+    # T_BS_inv transforms from sensor to body
+    T_BS_inv = np.linalg.inv(T_BS)
+    
+    # Transform: camera_pose * T_BS_inv = body_pose
+    body_pose = np.dot(camera_pose, T_BS_inv)
+    
+    # If you have body-to-world transformation, apply it here
+    # For now, assuming body frame is world frame
+    world_pose = body_pose
+    
+    return world_pose
