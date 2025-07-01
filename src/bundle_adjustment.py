@@ -66,7 +66,9 @@ def bundle_adjustment(map_obj, fix_first_frame=True):
         if len(p.observations) < 2:
             continue
         est = optimizer.vertex(pid).estimate()
-        p.coord4D[:3] = est
+        # Utilisation de la méthode update_coordinates pour maintenir la cohérence
+        new_coord4D = np.array([est[0], est[1], est[2], 1.0])  # Conversion en coordonnées homogènes
+        p.update_coordinates(new_coord4D)
         pid += 1
 
     print("[BA] Optimization complete.")
