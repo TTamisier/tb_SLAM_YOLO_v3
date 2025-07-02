@@ -3,9 +3,9 @@ import numpy as np
 from skimage.measure import ransac
 from skimage.transform import FundamentalMatrixTransform
 from classes import Frame, Map, Point
-import logging
+from log_manager import logger
+from datetime import datetime
 
-logger = logging.getLogger(__name__)
 
 def extract_features(img : np.ndarray, frame : Frame):
     '''
@@ -78,7 +78,6 @@ def match_frames(f1 : Frame, f2: Frame) -> tuple:
                 pass
 
     if len(ret) < 8:
-        print(f"Too few matches ({len(ret)}), skipping frame")
         return None, None, None
 
     ret = np.array(ret)
@@ -154,6 +153,7 @@ def estimate_pose(matches: np.ndarray, idx1: np.ndarray, idx2: np.ndarray, K: np
     camera_pose = np.dot(Rt, frame_2.pose)
     world_pose = transform_pose_to_world(camera_pose, T_BS)
     frame_1.pose = world_pose
+    logger.debug(f"Estimated pose for frame {frame_1.id}:\n{frame_1.pose}")
 
     return idx1_inliers, idx2_inliers, Rt
 
@@ -194,7 +194,7 @@ def triangulate(idx1: np.ndarray, idx2: np.ndarray, frame_1: Frame, frame_2: Fra
     for i, pt in enumerate(pts4d):
         if not good_pts4d[i]:
             continue
-            
+        logger.debug(f"Triangulated point {i}: {pt}")
         # Check if the point is already in the map
         descriptor_1 = frame_1.descriptors[idx1[i]]
         descriptor_2 = frame_2.descriptors[idx2[i]]
@@ -208,15 +208,18 @@ def triangulate(idx1: np.ndarray, idx2: np.ndarray, frame_1: Frame, frame_2: Fra
             mapp.update_point_position(existing_point_1, pt, frame_1, idx1[i])
             # Link it with the existing point for frame_2 if it exists
             if existing_point_1 == existing_point_2:
+                logger.debug(f"Point already exists in both frames: {existing_point_1.id}")
                 existing_point_1.add_observation(frame_2, idx2[i])
                 frame_2.point_indices[idx2[i]] = existing_point_1
             else:
+                logger.debug("Point exists in frame_1 but not in frame_2, creating new point for frame_2")
                 # Créer un nouveau point pour frame_2
                 p = Point(pt, mapp)
                 p.add_observation(frame_2, idx2[i])
                 frame_2.point_indices[idx2[i]] = p
                 
         elif existing_point_2 is not None:
+            logger.debug(f"Point already exists in frame_2: {existing_point_2.id}")
             # Point already exists for frame_2 update its position in the map
             mapp.update_point_position(existing_point_2, pt, frame_2, idx2[i])
             # Create a new point for frame_1
@@ -225,6 +228,7 @@ def triangulate(idx1: np.ndarray, idx2: np.ndarray, frame_1: Frame, frame_2: Fra
             frame_1.point_indices[idx1[i]] = p
             
         else:
+            logger.debug("Point does not exist in either frame, creating new point")
             # New point - create for both frames
             p = Point(pt, mapp)
             p.add_observation(frame_1, idx1[i])
@@ -258,6 +262,7 @@ def initialize_first_frame_pose(frame, T_BS):
     world_pose = transform_pose_to_world(camera_pose, T_BS)
     frame.pose = world_pose
     logger.info("Initialized first frame pose in world coordinates")
+    logger.debug(f"First frame pose:\n{frame.pose}")
 
 def transform_pose_to_world(camera_pose, T_BS):
     """Transform camera pose to world pose"""
