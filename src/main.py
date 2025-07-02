@@ -5,11 +5,12 @@ import time
 import numpy as np
 import sys
 import yaml
+from datetime import datetime
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from frontend_algorithms import extract_features, match_frames, estimate_pose, triangulate, add_ones, denormalize
-from yolo import detect_objects
+from frontend_algorithms import extract_features, match_frames, estimate_pose, triangulate, add_ones, denormalize, initialize_first_frame_pose
+from yolo import detect_objects, assign_objects_to_points
 from classes import Point, Frame, Map
 from utils_3d import export_pcd_to_ply, export_poses_to_ply
 from display import Display
@@ -41,92 +42,6 @@ ba_timer = 0
 
 display = Display(W, H)
 
-def extract_features_for_frame(image, frame):
-    logger.info("SLAM : Extracting features")
-    result = extract_features(image)
-    if result is None or len(result) != 3:
-        keypoints, descriptors, pts = [], None, np.array([])
-    else:
-        keypoints, descriptors, pts = result
-    frame.keypoints = list(keypoints) if keypoints is not None else []
-    frame.descriptors = descriptors
-
-    frame.pts = np.dot(frame.Kinv, add_ones(pts).T).T[:, 0:2]
-
-def detect_objects_for_frame(image, frame):
-    logger.info("YOLO : Detecting objects in frame")
-    bboxes = detect_objects(image)
-    frame.bboxes = bboxes
-
-def match_features_for_frame(frame_1, frame_2):
-    logger.info("SLAM : Matching features")
-    matches, idx1, idx2 = match_frames(frame_1, frame_2)
-
-    return matches, idx1, idx2
-
-def estimate_pose_for_frame(matches, idx1, idx2, frame_1, frame_2, T_BS):
-    logger.info("SLAM : Estimating Pose")
-    idx1, idx2, Rt = estimate_pose(matches, idx1, idx2, K)
-    
-    # Get the camera pose in camera coordinates
-    camera_pose = np.dot(Rt, frame_2.pose)
-    
-    # Transform to world coordinates using T_BS
-    world_pose = transform_pose_to_world(camera_pose, T_BS)
-    frame_1.pose = world_pose
-
-    return idx1, idx2, Rt
-
-def triangulate_for_frame(idx1, idx2, frame_1, frame_2):
-    logger.info("SLAM : Triangulating 3D coordinates")
-    pts4d = triangulate(frame_2.pose, frame_1.pose, frame_2.pts[idx2], frame_1.pts[idx1])
-
-    pts4d /= pts4d[:, 3:]
-    good_pts4d = (np.abs(pts4d[:, 3]) > 0.005) & (pts4d[:, 2] > 0)
-
-    for i, pt in enumerate(pts4d):
-        if not good_pts4d[i]:
-            continue
-            
-        # Vérifier si ce point existe déjà dans la map
-        descriptor_1 = frame_1.descriptors[idx1[i]]
-        descriptor_2 = frame_2.descriptors[idx2[i]]
-        
-        # Chercher dans les points existants
-        existing_point_1 = mapp.find_existing_point(descriptor_1, frame_1, idx1[i])
-        existing_point_2 = mapp.find_existing_point(descriptor_2, frame_2, idx2[i])
-        
-        if existing_point_1 is not None:
-            # Point déjà existant trouvé pour frame_1
-            mapp.update_point_position(existing_point_1, pt, frame_1, idx1[i])
-            # Lier aussi frame_2 si c'est le même point
-            if existing_point_1 == existing_point_2:
-                existing_point_1.add_observation(frame_2, idx2[i])
-                frame_2.point_indices[idx2[i]] = existing_point_1
-            else:
-                # Créer un nouveau point pour frame_2
-                p = Point(pt, mapp)
-                p.add_observation(frame_2, idx2[i])
-                frame_2.point_indices[idx2[i]] = p
-                
-        elif existing_point_2 is not None:
-            # Point déjà existant trouvé pour frame_2
-            mapp.update_point_position(existing_point_2, pt, frame_2, idx2[i])
-            # Créer un nouveau point pour frame_1
-            p = Point(pt, mapp)
-            p.add_observation(frame_1, idx1[i])
-            frame_1.point_indices[idx1[i]] = p
-            
-        else:
-            # Nouveau point - créer pour les deux frames
-            p = Point(pt, mapp)
-            p.add_observation(frame_1, idx1[i])
-            p.add_observation(frame_2, idx2[i])
-            frame_1.point_indices[idx1[i]] = p
-            frame_2.point_indices[idx2[i]] = p
-
-    return pts4d
-
 def draw_feature_matches(image, frame_1, frame_2, idx1, idx2):
     for i, (pt1, pt2) in enumerate(zip(frame_1.pts[idx1], frame_2.pts[idx2])):
         u1, v1 = denormalize(K, pt1)
@@ -151,36 +66,6 @@ def draw_feature_matches(image, frame_1, frame_2, idx1, idx2):
 
     display.paint(image)
 
-def assign_objects_to_points(frame):
-    if frame.keypoints is not None:
-        for idx, kp in enumerate(frame.keypoints):
-            # Keypoint coordinates
-            if hasattr(kp, 'pt'):
-                x, y = kp.pt
-            else:
-                x, y = kp[0], kp[1]
-            for det in frame.bboxes:
-                if point_in_bbox((x, y), det) and idx in frame.point_indices:
-                    point = frame.point_indices[idx]
-                    if det.class_id is not None:
-                        point.labels.append(det.class_id)
-
-def cleanup_old_points():
-    """Supprime les points qui n'ont pas été observés depuis longtemps"""
-    current_frame_id = len(mapp.frames) - 1
-    points_to_remove = []
-    
-    for point in mapp.points:
-        if not point.is_recently_observed(current_frame_id, max_frames_ago=5):
-            points_to_remove.append(point)
-    
-    for point in points_to_remove:
-        mapp.points.remove(point)
-        logger.info(f"Removed old point {point.id} (not observed for {current_frame_id - max(obs[0].id for obs in point.observations)} frames)")
-    
-    if points_to_remove:
-        logger.info(f"Cleaned up {len(points_to_remove)} old points")
-
 def backend_algorithms():
     global ba_timer
     # SLAM : Bundle Adjustment
@@ -194,63 +79,8 @@ def backend_algorithms():
 
     # SLAM : Optimization
     logger.info("SLAM : Running Map optimization")
-    
-    # Nettoyage des points obsolètes
-    # cleanup_old_points()
 
     ba_timer += 1
-
-def point_in_bbox(point, bbox):
-    x, y = point
-    x1, y1, x2, y2 = bbox.bbox
-    return x1 <= x <= x2 and y1 <= y <= y2
-
-def initialize_first_frame_pose(frame, T_BS):
-    """Initialize the first frame's pose in world coordinates"""
-    # First frame starts at origin in camera coordinates
-    camera_pose = np.eye(4)
-    
-    # Transform to world coordinates
-    world_pose = transform_pose_to_world(camera_pose, T_BS)
-    frame.pose = world_pose
-    logger.info("Initialized first frame pose in world coordinates")
-
-def process_frame(image, image_path, T_BS) -> None :
-    image = cv2.resize(image, (W, H))
-    frame = Frame(image_path, mapp, K)
-
-    # SLAM : Extract features
-    extract_features_for_frame(image, frame)
-    
-    # YOLO : Detect objects
-    detect_objects_for_frame(image, frame)
-
-    # Initialize first frame pose in world coordinates
-    if frame.id == 0:
-        initialize_first_frame_pose(frame, T_BS)
-        return
-
-    frame_1 = mapp.frames[-1]
-    frame_2 = mapp.frames[-2]
-
-    # SLAM : Match features
-    matches, idx1, idx2 = match_features_for_frame(frame_1, frame_2)
-
-    if matches is None:
-        return
-
-    # SLAM : Estimate pose
-    idx1, idx2, Rt = estimate_pose_for_frame(matches, idx1, idx2, frame_1, frame_2, T_BS)
-
-    # SLAM : Triangulation
-    triangulate_for_frame(idx1, idx2, frame_1, frame_2)
-
-    draw_feature_matches(image, frame_1, frame_2, idx1, idx2)
-
-    # YOLO : Assign detected objects to points
-    assign_objects_to_points(frame)
-
-    backend_algorithms()
 
 def print_tracking_stats():
     """Affiche les statistiques de tracking des points"""
@@ -279,24 +109,81 @@ def load_sensor_extrinsics(sensor_yaml_path):
     T_BS = np.array(t_bs_data).reshape(4, 4)
     return T_BS
 
-def transform_pose_to_world(camera_pose, T_BS):
-    """Transform camera pose to world pose"""
-    # camera_pose is in camera frame
-    # T_BS transforms from body to sensor
-    # T_BS_inv transforms from sensor to body
-    T_BS_inv = np.linalg.inv(T_BS)
+def export_3dpoints_with_labels(mapp, timestamp):
+    """Export 3D points with labels in JSON format"""
+    import json
     
-    # Transform: camera_pose * T_BS_inv = body_pose
-    body_pose = np.dot(camera_pose, T_BS_inv)
+    points_data = []
+    for point in mapp.points:
+        coord_3d = point.get_coord3D_optimized()
+        if coord_3d is not None:
+            x, y, z = coord_3d
+            point_data = {
+                'id': point.id,
+                'coordinates': {
+                    'x': float(x),
+                    'y': float(y),
+                    'z': float(z)
+                },
+                'labels': point.get_majority_label(),
+                'track_length': point.track_length,
+                'observations_count': len(point.observations)
+            }
+            points_data.append(point_data)
     
-    # If you have body-to-world transformation, apply it here
-    # For now, assuming body frame is world frame
-    world_pose = body_pose
+    export_data = {
+        'points': points_data,
+        'summary': {
+            'total_points': len(points_data),
+            'export_timestamp': timestamp
+        }
+    }
     
-    return world_pose
+    with open(f"data/exports/points_labels/3dpoints_with_labels_{timestamp}.json", "w") as f:
+        json.dump(export_data, f, indent=2)
+
+def process_frame(image, image_path, T_BS) -> None :
+    image = cv2.resize(image, (W, H))
+    frame = Frame(image_path, mapp, K)
+
+    # SLAM : Extract features
+    extract_features(image, frame)
+    
+    # YOLO : Detect objects
+    detect_objects(image, frame)
+
+    # Initialize first frame pose in world coordinates
+    if frame.id == 0:
+        initialize_first_frame_pose(frame, T_BS)
+        return
+
+    # Get current and previous frame
+    frame_1 = mapp.frames[-1]
+    frame_2 = mapp.frames[-2]
+
+    # SLAM : Match features
+    matches, idx1, idx2 = match_frames(frame_1, frame_2)
+
+    if matches is None:
+        return
+
+    # SLAM : Estimate pose
+    idx1, idx2, Rt = estimate_pose(matches, idx1, idx2, K, frame_1, frame_2, T_BS)
+
+    # SLAM : Triangulation
+    triangulate(idx1, idx2, frame_1, frame_2, mapp)
+
+    draw_feature_matches(image, frame_1, frame_2, idx1, idx2)
+
+    # YOLO : Assign detected objects to points
+    assign_objects_to_points(frame)
+
+    backend_algorithms()
 
 def main():
-    frame_directory = "data/datasets/rgbd_dataset_freiburg1_xyz/rgb/"
+    timestamp = datetime.today().strftime('%m-%d-%H-%M-%S')
+
+    # frame_directory = "data/datasets/rgbd_dataset_freiburg1_xyz/rgb/"
     frame_directory = "/mnt/c/Users/tomta/Documents/10-19_Travail/10_HEIA/Travail_Bachelor/Datasets/EUROC/V2_01_easy/mav0/cam0/data"
     logger.info(f"Using dataset {frame_directory}")
 
@@ -307,9 +194,13 @@ def main():
 
     start_time = time.time()
 
-    T_BS = load_sensor_extrinsics("/mnt/c/Users/tomta/Documents/10-19_Travail/10_HEIA/Travail_Bachelor/Datasets/EUROC/V2_01_easy/mav0/cam0/sensor.yaml")
+    # Load extrinsics for EUROC dataset
+    # T_BS = load_sensor_extrinsics("/mnt/c/Users/tomta/Documents/10-19_Travail/10_HEIA/Travail_Bachelor/Datasets/EUROC/V2_01_easy/mav0/cam0/sensor.yaml")
 
-    for img in files[200:600]:
+    # default to identity matrix if no extrinsics are provided
+    T_BS = np.eye(4)
+
+    for img in files[200:400]:
         frame = cv2.imread(os.path.join(frame_directory, img))
         if frame is not None:
             logger.info(f"Processing image {img}")
@@ -328,8 +219,9 @@ def main():
     logger.info(f"Total execution time: {end_time - start_time:.2f} seconds")
     
     # Export après le bundle adjustment (poses are already in world coordinates)
-    export_pcd_to_ply(mapp.points, "data/exports/point_clouds")
-    export_poses_to_ply([f.pose for f in mapp.frames], "data/exports/poses")
+    export_pcd_to_ply(mapp.points, "data/exports/point_clouds", timestamp)
+    export_poses_to_ply([f.pose for f in mapp.frames], "data/exports/poses", timestamp)
+    export_3dpoints_with_labels(mapp, timestamp)
 
 
 if __name__ == "__main__":

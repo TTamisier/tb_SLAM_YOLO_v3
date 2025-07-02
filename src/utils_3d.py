@@ -27,7 +27,7 @@ def get_color_from_label(label, saturation=0.65, lightness=0.5):
     r, g, b = colorsys.hls_to_rgb(hue, lightness, saturation)
     return r, g, b
 
-def export_pcd_to_ply(mapp_pts, path=""):
+def export_pcd_to_ply(mapp_pts, path="", timestamp=""):
     """
     Exporte deux nuages de points Open3D avec couleurs selon classes détectées:
     - Un pour les coordonnées brutes (raw)
@@ -35,10 +35,9 @@ def export_pcd_to_ply(mapp_pts, path=""):
 
     mapp_pts: liste de Point (ayant coord4D, point3D_raw, point3D_optimized)
     """
-    timestamp = datetime.today().strftime('%m-%d-%H-%M-%S')
     
     # Fonction helper pour créer un point cloud
-    def create_point_cloud(positions, suffix):
+    def create_point_cloud(positions, suffix, timestamp):
         pcd = o3d.geometry.PointCloud()
         pcd.points = o3d.utility.Vector3dVector(positions)
         
@@ -64,13 +63,13 @@ def export_pcd_to_ply(mapp_pts, path=""):
     
     # Export des coordonnées brutes
     raw_positions = np.array([p.point3D_raw for p in mapp_pts])
-    create_point_cloud(raw_positions, "raw")
+    create_point_cloud(raw_positions, "raw", timestamp)
     
     # Export des coordonnées optimisées
     optimized_positions = np.array([p.point3D_optimized for p in mapp_pts])
-    create_point_cloud(optimized_positions, "optimized")
+    create_point_cloud(optimized_positions, "optimized", timestamp)
 
-def export_poses_to_ply(pose_list, path=""):
+def export_poses_to_ply(pose_list, path="", timestamp=""):
     if pose_list[0].shape == (4, 4):
         positions = np.array([pose[:3, 3] for pose in pose_list])
     else:
@@ -82,7 +81,7 @@ def export_poses_to_ply(pose_list, path=""):
     colors[:, 0] = 1  # rouge
     pcd.colors = o3d.utility.Vector3dVector(colors)
 
-    filename = "poses_" + datetime.today().strftime('%m-%d-%H-%M-%S') + ".ply"
+    filename = "poses_" + timestamp + ".ply"
     fullpath = os.path.join(path, filename)
     success = o3d.io.write_point_cloud(fullpath, pcd, write_ascii=True)
     if success:
