@@ -7,7 +7,7 @@ import yaml
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from frontend_algorithms import extract_features, match_frames, estimate_pose, triangulate, add_ones, denormalize, initialize_first_frame_pose
+from frontend_algorithms import extract_features, match_frames, estimate_pose, triangulate, denormalize, initialize_first_frame_pose
 from yolo import detect_objects, assign_objects_to_points
 from classes import Frame, Map
 from display import Display
@@ -45,9 +45,7 @@ def draw_feature_matches(image, frame_1, frame_2, idx1, idx2):
         u2, v2 = denormalize(K, pt2)
 
         # Couleur différente selon si le point est tracké ou nouveau
-        point_1 = frame_1.point_indices.get(idx1[i])
-        point_2 = frame_2.point_indices.get(idx2[i])
-        
+        point_1 = frame_1.point_indices.get(idx1[i])        
         if point_1 and point_1.track_length > 2:
             # Point tracké depuis plusieurs frames - couleur verte
             color_circle = (0, 255, 0)
@@ -85,7 +83,7 @@ def print_tracking_stats():
     tracked_points = [p for p in mapp.points if p.track_length > 1]
     long_tracked_points = [p for p in mapp.points if p.track_length > 3]
     
-    logger.info(f"=== TRACKING STATISTICS ===")
+    logger.info("=== TRACKING STATISTICS ===")
     logger.info(f"Total points: {total_points}")
     logger.info(f"Tracked points (>1 frame): {len(tracked_points)} ({len(tracked_points)/total_points*100:.1f}%)")
     logger.info(f"Long tracked points (>3 frames): {len(long_tracked_points)} ({len(long_tracked_points)/total_points*100:.1f}%)")
@@ -94,7 +92,7 @@ def print_tracking_stats():
         avg_track_length = sum(p.track_length for p in tracked_points) / len(tracked_points)
         logger.info(f"Average track length: {avg_track_length:.1f} frames")
     
-    logger.info(f"==========================")
+    logger.info("==========================")
 
 def load_sensor_extrinsics(sensor_yaml_path):
     """Load camera extrinsics from sensor.yaml"""
@@ -164,7 +162,6 @@ def process_frame(image, image_path, T_BS) -> None :
 def main():
     # Créer le gestionnaire de session
     session_manager = SessionManager()
-    timestamp = session_manager.timestamp
     
     # frame_directory = "data/datasets/rgbd_dataset_freiburg1_xyz/rgb/"
     frame_directory = "/mnt/c/Users/tomta/Documents/10-19_Travail/10_HEIA/Travail_Bachelor/Datasets/EUROC/V2_01_easy/mav0/cam0/data"

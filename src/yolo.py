@@ -1,7 +1,6 @@
 from ultralytics import YOLO
 from classes import DetectedObject
 from log_manager import logger
-from datetime import datetime
 
 
 model = YOLO('src/yolo_models/yolo11n.pt') 

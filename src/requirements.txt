@@ -2,3 +2,10 @@ opencv
 scikit-image
 g2o
 pytest
+ultralytics
+numpy
+scipy
+scikit-image
+PySDL2
+tqdm
+g2o

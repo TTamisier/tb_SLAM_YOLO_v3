@@ -4,7 +4,6 @@ from skimage.measure import ransac
 from skimage.transform import FundamentalMatrixTransform
 from classes import Frame, Map, Point
 from log_manager import logger
-from datetime import datetime
 
 
 def extract_features(img : np.ndarray, frame : Frame):
