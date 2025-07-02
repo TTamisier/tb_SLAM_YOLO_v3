@@ -1,18 +1,15 @@
-import logging
 import cv2
 import os
 import time
 import numpy as np
 import sys
 import yaml
-from datetime import datetime
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from frontend_algorithms import extract_features, match_frames, estimate_pose, triangulate, add_ones, denormalize, initialize_first_frame_pose
 from yolo import detect_objects, assign_objects_to_points
-from classes import Point, Frame, Map
-from utils_3d import export_pcd_to_ply, export_poses_to_ply
+from classes import Frame, Map
 from display import Display
 from bundle_adjustment import bundle_adjustment
 from session_manager import SessionManager
@@ -109,7 +106,17 @@ def load_sensor_extrinsics(sensor_yaml_path):
     T_BS = np.array(t_bs_data).reshape(4, 4)
     return T_BS
 
-# Cette fonction est maintenant gérée par SessionManager
+def exports(session_manager, mapp, index):
+    """Exporte les données de la session à l'itération donnée"""
+    # Export seulement si on a des données valides
+    if len(mapp.points) > 0 and len(mapp.frames) > 0:
+        logger.info(f"Exporting session data for iteration {index}...")
+        session_manager.export_points(mapp.points, index=index)
+        session_manager.export_poses([f.pose for f in mapp.frames], index=index)
+        session_manager.export_point_labels(mapp, index=index)
+        logger.info(f"Export completed for iteration {index}")
+    else:
+        logger.info(f"No valid data to export for iteration {index}")
 
 def process_frame(image, image_path, T_BS) -> None :
     image = cv2.resize(image, (W, H))
@@ -182,11 +189,15 @@ def main():
 
     logger.debug(f"Using T_BS:\n{T_BS=}")
 
-    for img in files[:10]:
+    for i, img in enumerate(files[:10]):
         frame = cv2.imread(os.path.join(frame_directory, img))
         if frame is not None:
             logger.info(f"Processing image {img}")
             process_frame(frame, img, T_BS)
+            
+            # Export seulement si on a au moins 2 frames (pour avoir des poses et points)
+            if len(mapp.frames) >= 2:
+                exports(session_manager, mapp, i)
         else:
             break
 
@@ -201,13 +212,7 @@ def main():
     execution_time = end_time - start_time
     logger.info(f"Total execution time: {execution_time:.2f} seconds")
     
-    # Export après le bundle adjustment (poses are already in world coordinates)
-    logger.info("Exporting session data...")
-    session_manager.export_points(mapp.points)
-    session_manager.export_poses([f.pose for f in mapp.frames])
-    session_manager.export_point_labels(mapp)
     session_manager.export_session_summary(mapp, execution_time)
-    
     logger.info(f"Session complète exportée dans: {session_manager.session_dir}")
 
 

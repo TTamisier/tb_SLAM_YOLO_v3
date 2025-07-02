@@ -1,6 +1,4 @@
-pangolin/
-Pangolin/
-SDL2-2.32.2/
+
 __pycache__/
 data/
 exports/
@@ -9,3 +7,4 @@ old/
 *.pt
 *.whl
 structure.md
+sessions/

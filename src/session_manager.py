@@ -11,14 +11,16 @@ class SessionManager:
         self.logs_dir = f"{self.session_dir}"
         self.poses_dir = f"{self.session_dir}/poses"
         self.points_dir = f"{self.session_dir}/points"
+        self.points_raw_dir = f"{self.session_dir}/points/raw"
+        self.points_optimized_dir = f"{self.session_dir}/points/optimized"
+        self.point_labels_dir = f"{self.session_dir}/point_labels"
         
         # Créer la structure de dossiers
         self._create_directory_structure()
         
         # Mettre à jour le logger pour utiliser le nouveau fichier de log
         self._setup_logger()
-        
-        logger.info(f"Session créée: {self.session_dir}")
+    
     
     def _create_directory_structure(self):
         """Crée la structure de dossiers pour la session"""
@@ -26,7 +28,10 @@ class SessionManager:
             self.session_dir,
             self.logs_dir,
             self.poses_dir,
-            self.points_dir
+            self.points_dir,
+            self.points_raw_dir,
+            self.points_optimized_dir,
+            self.point_labels_dir
         ]
         
         for directory in directories:
@@ -68,43 +73,43 @@ class SessionManager:
             'session_dir': self.session_dir,
             'logs_dir': self.logs_dir,
             'poses_dir': self.poses_dir,
-            'points_dir': self.points_dir
+            'points_dir': self.points_dir,
+            'points_raw_dir': self.points_raw_dir,
+            'points_optimized_dir': self.points_optimized_dir,
+            'point_labels_dir': self.point_labels_dir
         }
     
-    def export_poses(self, poses, filename=None):
+    def export_poses(self, poses, filename=None, index=None):
         """Exporte les poses dans le dossier poses de la session"""
         if filename is None:
-            filename = f"poses_{self.timestamp}.ply"
+            filename = f"{index:03d}-poses_{self.timestamp}.ply"
         
         filepath = os.path.join(self.poses_dir, filename)
         
         # Import ici pour éviter les imports circulaires
-        from utils_3d import export_poses_to_ply
-        export_poses_to_ply(poses, self.poses_dir, self.timestamp)
+        from utils_3d import export_poses_to_ply_with_filename
+        export_poses_to_ply_with_filename(poses, filepath)
         
         logger.info(f"Poses exportées: {filepath}")
         return filepath
     
-    def export_points(self, points, filename=None):
-        """Exporte les points 3D dans le dossier points de la session"""
-        if filename is None:
-            filename = f"points_{self.timestamp}.ply"
-        
-        filepath = os.path.join(self.points_dir, filename)
-        
+    def export_points(self, points, filename=None, index=None):
+        """Exporte les points 3D dans les dossiers raw et optimized de la session"""
         # Import ici pour éviter les imports circulaires
-        from utils_3d import export_pcd_to_ply
-        export_pcd_to_ply(points, self.points_dir, self.timestamp)
+        from utils_3d import export_pcd_to_ply_separate
         
-        logger.info(f"Points exportés: {filepath}")
-        return filepath
+        # Export avec les nouveaux dossiers séparés
+        export_pcd_to_ply_separate(points, self.points_raw_dir, self.points_optimized_dir, self.timestamp, index)
+        
+        logger.info(f"Points exportés pour l'itération {index}")
+        return True
     
-    def export_point_labels(self, mapp, filename=None):
+    def export_point_labels(self, mapp, filename=None, index=None):
         """Exporte les labels des points dans le fichier point_labels de la session"""
         if filename is None:
-            filename = f"point_labels_{self.timestamp}.json"
+            filename = f"{index}-point_labels_{self.timestamp}.json"
         
-        filepath = os.path.join(self.session_dir, filename)
+        filepath = os.path.join(self.point_labels_dir, filename)
         
         points_data = []
         for point in mapp.points:

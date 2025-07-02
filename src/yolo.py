@@ -4,7 +4,7 @@ from log_manager import logger
 from datetime import datetime
 
 
-model = YOLO('yolo_models/yolo11n.pt') 
+model = YOLO('src/yolo_models/yolo11n.pt') 
 
 def detect_objects(image, frame):
     logger.info("YOLO : Detecting objects in frame")

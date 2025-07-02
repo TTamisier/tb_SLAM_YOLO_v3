@@ -21,29 +21,30 @@ class LogManager:
             # Clear existing handlers to avoid duplicates
             self.logger.handlers.clear()
             
-            # Create file handler
-            try:
-                # Create logs directory if it doesn't exist
-                log_dir = os.path.dirname(filename)
-                if log_dir and not os.path.exists(log_dir):
-                    os.makedirs(log_dir)
+            # Create file handler only if filename is provided
+            if filename is not None:
+                try:
+                    # Create logs directory if it doesn't exist
+                    log_dir = os.path.dirname(filename)
+                    if log_dir and not os.path.exists(log_dir):
+                        os.makedirs(log_dir)
+                        
+                    file_handler = logging.FileHandler(filename, mode='a', encoding='utf-8')
+                    file_handler.setLevel(level)
                     
-                file_handler = logging.FileHandler(filename, mode='a', encoding='utf-8')
-                file_handler.setLevel(level)
-                
-                # Create formatter and add it to the handler
-                formatter = logging.Formatter(
-                    "{asctime} - {levelname} - {name} - {message}", 
-                    style="{", 
-                    datefmt="%Y-%m-%d %H:%M:%S"
-                )
-                file_handler.setFormatter(formatter)
-                
-                # Add the handler to the logger
-                self.logger.addHandler(file_handler)
-                
-            except Exception as e:
-                print(f"Warning: Could not create file handler: {e}")
+                    # Create formatter and add it to the handler
+                    formatter = logging.Formatter(
+                        "{asctime} - {levelname} - {name} - {message}", 
+                        style="{", 
+                        datefmt="%Y-%m-%d %H:%M:%S"
+                    )
+                    file_handler.setFormatter(formatter)
+                    
+                    # Add the handler to the logger
+                    self.logger.addHandler(file_handler)
+                    
+                except Exception as e:
+                    print(f"Warning: Could not create file handler: {e}")
             
             # Add console handler if requested
             if console_output:
@@ -68,5 +69,5 @@ class LogManager:
 
 # Créer une instance globale sans fichier de log par défaut
 # Le fichier sera configuré par le SessionManager
-log_manager = LogManager(console_output=True)
+log_manager = LogManager(filename=None, console_output=True)
 logger = log_manager.get_logger()
