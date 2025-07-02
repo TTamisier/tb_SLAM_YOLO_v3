@@ -1,10 +1,10 @@
 from ultralytics import YOLO
 from classes import DetectedObject
-import logging
+from log_manager import logger
+from datetime import datetime
 
-logger = logging.getLogger(__name__)    
 
-model = YOLO('yolo_models/yolo11n.pt') 
+model = YOLO('src/yolo_models/yolo11n.pt') 
 
 def detect_objects(image, frame):
     logger.info("YOLO : Detecting objects in frame")
