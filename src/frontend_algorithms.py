@@ -149,6 +149,8 @@ def estimate_pose(matches: np.ndarray, idx1: np.ndarray, idx2: np.ndarray, K: np
     idx1_inliers = idx1[inliers]
     idx2_inliers = idx2[inliers]
 
+    # frame_1 = actuelle
+    # frame_2 = précédente
     camera_pose = np.dot(Rt, frame_2.pose)
     world_pose = transform_pose_to_world(camera_pose, T_BS)
     frame_1.pose = world_pose
@@ -160,7 +162,7 @@ def estimate_pose(matches: np.ndarray, idx1: np.ndarray, idx2: np.ndarray, K: np
 def triangulate(idx1: np.ndarray, idx2: np.ndarray, frame_1: Frame, frame_2: Frame, mapp: Map) -> np.ndarray:
     logger.info("SLAM : Triangulating 3D coordinates")
 
-    # Utiliser seulement les points correspondants
+    # Use only the points that have been matched
     pts1 = frame_1.pts[idx1]
     pts2 = frame_2.pts[idx2]
     
@@ -193,18 +195,18 @@ def triangulate(idx1: np.ndarray, idx2: np.ndarray, frame_1: Frame, frame_2: Fra
         if not good_pts4d[i]:
             continue
             
-        # Vérifier si ce point existe déjà dans la map
+        # Check if the point is already in the map
         descriptor_1 = frame_1.descriptors[idx1[i]]
         descriptor_2 = frame_2.descriptors[idx2[i]]
         
-        # Chercher dans les points existants
+        # Search for existing points in the map
         existing_point_1 = mapp.find_existing_point(descriptor_1, frame_1, idx1[i])
         existing_point_2 = mapp.find_existing_point(descriptor_2, frame_2, idx2[i])
         
         if existing_point_1 is not None:
-            # Point déjà existant trouvé pour frame_1
+            # Point already exists for frame_1 update its position in the map
             mapp.update_point_position(existing_point_1, pt, frame_1, idx1[i])
-            # Lier aussi frame_2 si c'est le même point
+            # Link it with the existing point for frame_2 if it exists
             if existing_point_1 == existing_point_2:
                 existing_point_1.add_observation(frame_2, idx2[i])
                 frame_2.point_indices[idx2[i]] = existing_point_1
@@ -215,15 +217,15 @@ def triangulate(idx1: np.ndarray, idx2: np.ndarray, frame_1: Frame, frame_2: Fra
                 frame_2.point_indices[idx2[i]] = p
                 
         elif existing_point_2 is not None:
-            # Point déjà existant trouvé pour frame_2
+            # Point already exists for frame_2 update its position in the map
             mapp.update_point_position(existing_point_2, pt, frame_2, idx2[i])
-            # Créer un nouveau point pour frame_1
+            # Create a new point for frame_1
             p = Point(pt, mapp)
             p.add_observation(frame_1, idx1[i])
             frame_1.point_indices[idx1[i]] = p
             
         else:
-            # Nouveau point - créer pour les deux frames
+            # New point - create for both frames
             p = Point(pt, mapp)
             p.add_observation(frame_1, idx1[i])
             p.add_observation(frame_2, idx2[i])
@@ -241,6 +243,7 @@ def add_ones(x: np.ndarray) -> np.ndarray:
     return np.concatenate([x, np.ones((x.shape[0], 1))], axis=1)
 
 def denormalize(K: np.ndarray, pt: np.ndarray) -> tuple:
+    """Denormalize a point from normalized coordinates to pixel coordinates using the camera intrinsic matrix K."""
     ret = np.dot(K, [pt[0], pt[1], 1.0])
     ret /= ret[2]
     return int(round(ret[0])), int(round(ret[1]))

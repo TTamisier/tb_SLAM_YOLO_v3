@@ -157,12 +157,12 @@ def process_frame(image, image_path, T_BS) -> None :
         initialize_first_frame_pose(frame, T_BS)
         return
 
+    # Get current and previous frame
     frame_1 = mapp.frames[-1]
     frame_2 = mapp.frames[-2]
 
     # SLAM : Match features
     matches, idx1, idx2 = match_frames(frame_1, frame_2)
-
 
     if matches is None:
         return
@@ -183,8 +183,8 @@ def process_frame(image, image_path, T_BS) -> None :
 def main():
     timestamp = datetime.today().strftime('%m-%d-%H-%M-%S')
 
-    frame_directory = "data/datasets/rgbd_dataset_freiburg1_xyz/rgb/"
-    # frame_directory = "/mnt/c/Users/tomta/Documents/10-19_Travail/10_HEIA/Travail_Bachelor/Datasets/EUROC/V2_01_easy/mav0/cam0/data"
+    # frame_directory = "data/datasets/rgbd_dataset_freiburg1_xyz/rgb/"
+    frame_directory = "/mnt/c/Users/tomta/Documents/10-19_Travail/10_HEIA/Travail_Bachelor/Datasets/EUROC/V2_01_easy/mav0/cam0/data"
     logger.info(f"Using dataset {frame_directory}")
 
     files = os.listdir(frame_directory)
@@ -194,11 +194,13 @@ def main():
 
     start_time = time.time()
 
+    # Load extrinsics for EUROC dataset
     # T_BS = load_sensor_extrinsics("/mnt/c/Users/tomta/Documents/10-19_Travail/10_HEIA/Travail_Bachelor/Datasets/EUROC/V2_01_easy/mav0/cam0/sensor.yaml")
-    # Pour le dataset TUM, on utilise une matrice d'identité (pas de transformation body-sensor)
+
+    # default to identity matrix if no extrinsics are provided
     T_BS = np.eye(4)
 
-    for img in files[:20]:
+    for img in files[200:400]:
         frame = cv2.imread(os.path.join(frame_directory, img))
         if frame is not None:
             logger.info(f"Processing image {img}")
