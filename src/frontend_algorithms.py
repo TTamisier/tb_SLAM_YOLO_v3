@@ -2,6 +2,12 @@ import cv2
 import numpy as np
 from skimage.measure import ransac
 from skimage.transform import FundamentalMatrixTransform
+import os
+import sys
+
+sys.path.append(os.path.abspath("../src"))
+
+
 from classes import Frame, Map, Point
 from log_manager import logger
 

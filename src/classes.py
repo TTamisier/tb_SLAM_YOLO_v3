@@ -3,6 +3,11 @@ from typing import Tuple, List
 import numpy as np
 from collections import Counter
 import cv2
+import os
+import sys
+
+sys.path.append(os.path.abspath("../src"))
+
 
 @dataclass
 class DetectedObject:
