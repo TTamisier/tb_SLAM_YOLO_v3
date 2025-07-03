@@ -179,14 +179,14 @@ def main():
     start_time = time.time()
 
     # Load extrinsics for EUROC dataset
-    # T_BS = load_sensor_extrinsics("/mnt/c/Users/tomta/Documents/10-19_Travail/10_HEIA/Travail_Bachelor/Datasets/EUROC/V2_01_easy/mav0/cam0/sensor.yaml")
+    T_BS = load_sensor_extrinsics("/mnt/c/Users/tomta/Documents/10-19_Travail/10_HEIA/Travail_Bachelor/Datasets/EUROC/V2_01_easy/mav0/cam0/sensor.yaml")
 
     # default to identity matrix if no extrinsics are provided
-    T_BS = np.eye(4)
+    # T_BS = np.eye(4)
 
     logger.debug(f"Using T_BS:\n{T_BS=}")
 
-    for i, img in enumerate(files[:10]):
+    for i, img in enumerate(files[:2]):
         frame = cv2.imread(os.path.join(frame_directory, img))
         if frame is not None:
             logger.info(f"Processing image {img}")
