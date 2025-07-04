@@ -3,6 +3,11 @@ from typing import Tuple, List
 import numpy as np
 from collections import Counter
 import cv2
+import os
+import sys
+
+sys.path.append(os.path.abspath("../src"))
+
 
 @dataclass
 class DetectedObject:
@@ -22,38 +27,36 @@ class Map(object):
         self.points = []
         self.point_tracking_history = {}  # point_id -> list of (frame_id, keypoint_idx)
 
-    def find_existing_point(self, descriptor, frame, keypoint_idx, threshold=0.7):
+    def find_existing_point(self, descriptor, frame, keypoint_idx, threshold=0.3):
         """
         Cherche si un point 3D existant correspond à cette feature
         en utilisant la similarité des descripteurs
         """
         if len(self.points) == 0:
             return None
-            
-        # Comparer avec tous les points existants
+
         best_match = None
         best_distance = float('inf')
-        
+        max_hamming_distance = threshold * len(descriptor) * 8
+
         for point in self.points:
-            # Vérifier si le point a des observations récentes (dans les 5 dernières frames)
-            recent_observations = [obs for obs in point.observations 
-                                 if frame.id - obs[0].id < 5]
-            
+            # On ne regarde que les points observés dans la frame précédente (plus strict)
+            recent_observations = [obs for obs in point.observations if frame.id - obs[0].id < 2]
             if not recent_observations:
                 continue
-                
-            # Prendre le descripteur le plus récent de ce point
+
             latest_frame, latest_kp_idx = recent_observations[-1]
             if latest_kp_idx < len(latest_frame.descriptors):
                 existing_descriptor = latest_frame.descriptors[latest_kp_idx]
-                
-                # Calculer la distance Hamming entre les descripteurs
                 distance = cv2.norm(descriptor, existing_descriptor, cv2.NORM_HAMMING)
-                
-                if distance < best_distance and distance < threshold * len(descriptor) * 8:
+                if distance < best_distance and distance < max_hamming_distance:
                     best_distance = distance
                     best_match = point
-        
+
+        # Critère supplémentaire : la distance doit être vraiment petite pour être considérée comme une correspondance
+        if best_match is not None and best_distance > max_hamming_distance * 0.5:
+            return None
+
         return best_match
 
     def update_point_position(self, point, new_coord4D, frame, keypoint_idx):
