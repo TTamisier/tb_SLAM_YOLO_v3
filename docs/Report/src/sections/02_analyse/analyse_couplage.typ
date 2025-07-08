@@ -1,1 +1,0 @@
-== Analyse du couplage de SLAM et YOLO
