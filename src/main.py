@@ -205,7 +205,7 @@ def main():
 
     logger.debug(f"Using T_BS:\n{T_BS=}")
 
-    for i, img in enumerate(files[:2]):
+    for i, img in enumerate(files):
         frame = cv2.imread(os.path.join(frame_directory, img))
         if frame is not None:
             logger.info(f"Processing image {img}")
