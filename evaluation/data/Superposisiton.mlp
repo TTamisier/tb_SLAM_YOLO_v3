@@ -1,0 +1,18 @@
+<!DOCTYPE MeshLabDocument>
+<MeshLabProject>
+ <MeshGroup>
+  <MLMesh visible="1" label="gt.ply" idInFile="-1" filename="gt.ply">
+   <MLMatrix44>
+1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 
+</MLMatrix44>
+   <RenderingOption solidColor="192 192 192 255" pointSize="4" wireWidth="1" pointColor="252 233 79 255" boxColor="234 234 234 255" wireColor="64 64 64 255">000110010000000000000100000001000000001010100000000100111010110000101101</RenderingOption>
+  </MLMesh>
+  <MLMesh visible="1" label="slam_aligned.ply" idInFile="-1" filename="slam_aligned.ply">
+   <MLMatrix44>
+1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 
+</MLMatrix44>
+   <RenderingOption solidColor="192 192 192 255" pointSize="1" wireWidth="1" pointColor="252 233 79 255" boxColor="234 234 234 255" wireColor="64 64 64 255">000110010000000000000000000000000000000010100000000100111010110000101101</RenderingOption>
+  </MLMesh>
+ </MeshGroup>
+ <RasterGroup/>
+</MeshLabProject>
