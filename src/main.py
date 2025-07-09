@@ -1,3 +1,22 @@
+"""
+ ******************************************************************************
+ * @file        : main.py
+ * @brief       : Starting point of the app.
+ * @author      : Tom Tamisier <tom.tamisier@edu.hefr.ch>
+ * @date        : 4. July 2025
+ ******************************************************************************
+ * @copyright   : Copyright (c) 2022 HEIA-FR / ISC
+ *                Haute école d'ingénierie et d'architecture de Fribourg
+ *                Informatique et Systèmes de Communication
+ * @attention   : SPDX-License-Identifier: MIT OR Apache-2.0
+ ******************************************************************************
+ * @details     : This file is based on the code from LearnOpenCV's 
+ *                "Monocular SLAM for Robotics implementation in python" project.
+ *                It has been reworked to fit my project.
+ *                The code that is unchanged from the original project will be annotated
+ *                with comments indicating its origin.
+"""
+
 import cv2
 import os
 import time
@@ -186,7 +205,7 @@ def main():
 
     logger.debug(f"Using T_BS:\n{T_BS=}")
 
-    for i, img in enumerate(files[:2]):
+    for i, img in enumerate(files):
         frame = cv2.imread(os.path.join(frame_directory, img))
         if frame is not None:
             logger.info(f"Processing image {img}")

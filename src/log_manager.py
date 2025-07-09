@@ -1,7 +1,21 @@
+"""
+ ******************************************************************************
+ * @file        : log_manager.py
+ * @brief       : Implementation of the log manager for the project.
+ * @author      : Tom Tamisier <tom.tamisier@edu.hefr.ch>
+ * @date        : 4. July 2025
+ ******************************************************************************
+ * @copyright   : Copyright (c) 2022 HEIA-FR / ISC
+ *                Haute école d'ingénierie et d'architecture de Fribourg
+ *                Informatique et Systèmes de Communication
+ * @attention   : SPDX-License-Identifier: MIT OR Apache-2.0
+ ******************************************************************************
+ * @details     : This file has been written by the student with the help of 
+ *                ChatGPT for debugging and good practices recommendations.
+"""
+
 import logging
 import os
-from datetime import datetime
-
 
 
 class LogManager:
@@ -67,7 +81,7 @@ class LogManager:
         return self.logger
     
 
-# Créer une instance globale sans fichier de log par défaut
-# Le fichier sera configuré par le SessionManager
+# Create a global instance without a default log file
+# The file will be configured by the SessionManager
 log_manager = LogManager(filename=None, console_output=True)
 logger = log_manager.get_logger()

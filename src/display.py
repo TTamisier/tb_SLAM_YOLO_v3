@@ -1,7 +1,20 @@
+"""
+ ******************************************************************************
+ * @file        : bundle_adjustment.py
+ * @brief       : implementation of the backend algorithm "Bundle adjustment" for SLAM.
+ * @author      : Tom Tamisier <tom.tamisier@edu.hefr.ch>
+ * @date        : 4. July 2025
+ ******************************************************************************
+ * @copyright   : Copyright (c) 2022 HEIA-FR / ISC
+ *                Haute école d'ingénierie et d'architecture de Fribourg
+ *                Informatique et Systèmes de Communication
+ * @attention   : SPDX-License-Identifier: MIT OR Apache-2.0
+ ******************************************************************************
+ * @details     : This code comes from the original code
+"""
 import sdl2
 import sdl2.ext
 import cv2
-
 
 class Display(object):
     def __init__(self, W, H):

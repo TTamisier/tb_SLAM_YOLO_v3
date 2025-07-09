@@ -1,3 +1,19 @@
+"""
+ ******************************************************************************
+ * @file        : session_manager.py
+ * @brief       : Implementation of the session manager for the project.
+ * @author      : Tom Tamisier <tom.tamisier@edu.hefr.ch>
+ * @date        : 4. July 2025
+ ******************************************************************************
+ * @copyright   : Copyright (c) 2022 HEIA-FR / ISC
+ *                Haute école d'ingénierie et d'architecture de Fribourg
+ *                Informatique et Systèmes de Communication
+ * @attention   : SPDX-License-Identifier: MIT OR Apache-2.0
+ ******************************************************************************
+ * @details     : This file has been written by the student with the help of 
+ *                ChatGPT for debugging and good practices recommendations.
+"""
+
 import os
 import json
 import logging
@@ -15,15 +31,14 @@ class SessionManager:
         self.points_optimized_dir = f"{self.session_dir}/points/optimized"
         self.point_labels_dir = f"{self.session_dir}/point_labels"
         
-        # Créer la structure de dossiers
+        # Create the directory structure
         self._create_directory_structure()
         
-        # Mettre à jour le logger pour utiliser le nouveau fichier de log
+        # Update the logger to use the new log file
         self._setup_logger()
     
-    
     def _create_directory_structure(self):
-        """Crée la structure de dossiers pour la session"""
+        """Create the directory structure for the session"""
         directories = [
             self.session_dir,
             self.logs_dir,
@@ -39,23 +54,23 @@ class SessionManager:
             logger.debug(f"Créé le dossier: {directory}")
     
     def _setup_logger(self):
-        """Configure le logger pour utiliser le fichier de log de la session"""
-        # Mettre à jour le fichier de log pour utiliser le dossier de session
+        """Configure the logger to use the session log file"""
+        # Update the log file to use the session directory
         from log_manager import log_manager
         
-        # Créer un nouveau handler pour le fichier de session
+        # Create a new handler for the session log file
         log_filepath = os.path.join(self.logs_dir, f"{self.timestamp}_process.log")
         
-        # Supprimer l'ancien handler de fichier s'il existe
+        # Remove the old handler if it exists
         for handler in log_manager.logger.handlers[:]:
             if isinstance(handler, logging.FileHandler):
                 log_manager.logger.removeHandler(handler)
         
-        # Créer le nouveau handler de fichier
-        file_handler = logging.FileHandler(log_filepath, mode='w', encoding='utf-8')  # 'w' pour écraser
-        file_handler.setLevel(logging.DEBUG)  # Utiliser le niveau DEBUG comme configuré
+        # Create the new handler for the session log file
+        file_handler = logging.FileHandler(log_filepath, mode='w', encoding='utf-8')  # 'w' to overwrite
+        file_handler.setLevel(logging.DEBUG)  # Use the DEBUG level as configured
         
-        # Créer formatter et l'ajouter au handler
+        # Create formatter and add it to the handler
         formatter = logging.Formatter(
             "{asctime} - {levelname} - {name} - {message}", 
             style="{", 
@@ -63,11 +78,11 @@ class SessionManager:
         )
         file_handler.setFormatter(formatter)
         
-        # Ajouter le handler au logger
+        # Add the handler to the logger
         log_manager.logger.addHandler(file_handler)
     
     def get_session_info(self):
-        """Retourne les informations de la session"""
+        """Return the session information"""
         return {
             'timestamp': self.timestamp,
             'session_dir': self.session_dir,
@@ -80,13 +95,13 @@ class SessionManager:
         }
     
     def export_poses(self, poses, filename=None, index=None):
-        """Exporte les poses dans le dossier poses de la session"""
+        """Export the poses to the session poses directory"""
         if filename is None:
             filename = f"{index:03d}-poses_{self.timestamp}.ply"
         
         filepath = os.path.join(self.poses_dir, filename)
         
-        # Import ici pour éviter les imports circulaires
+        # Import here to avoid circular imports
         from utils_3d import export_poses_to_ply_with_filename
         export_poses_to_ply_with_filename(poses, filepath)
         
@@ -94,18 +109,18 @@ class SessionManager:
         return filepath
     
     def export_points(self, points, filename=None, index=None):
-        """Exporte les points 3D dans les dossiers raw et optimized de la session"""
-        # Import ici pour éviter les imports circulaires
+        """Export the 3D points to the session raw and optimized directories"""
+        # Import here to avoid circular imports
         from utils_3d import export_pcd_to_ply_separate
         
-        # Export avec les nouveaux dossiers séparés
+        # Export with the new separated directories
         export_pcd_to_ply_separate(points, self.points_raw_dir, self.points_optimized_dir, self.timestamp, index)
         
         logger.info(f"Points exportés pour l'itération {index}")
         return True
     
     def export_point_labels(self, mapp, filename=None, index=None):
-        """Exporte les labels des points dans le fichier point_labels de la session"""
+        """Export the point labels to the session point_labels file"""
         if filename is None:
             filename = f"{index}-point_labels_{self.timestamp}.json"
         
@@ -148,7 +163,7 @@ class SessionManager:
         return filepath
     
     def export_session_summary(self, mapp, execution_time=None):
-        """Exporte un résumé de la session"""
+        """Export the session summary"""
         summary = {
             'session_info': {
                 'timestamp': self.timestamp,
@@ -177,5 +192,5 @@ class SessionManager:
         with open(filepath, "w") as f:
             json.dump(summary, f, indent=2)
         
-        logger.info(f"Résumé de session exporté: {filepath}")
+        logger.info(f"Session summary exported: {filepath}")
         return filepath 
