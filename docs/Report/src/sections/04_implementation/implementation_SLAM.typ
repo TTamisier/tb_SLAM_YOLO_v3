@@ -30,6 +30,8 @@ La première partie du module SLAM est l'extraction de features. En prenant en e
 
     return None
     ```,
+    kind: "code",
+    supplement: [code],
     caption: [Implémentation du code pour la détection de features]
 )
 
@@ -44,7 +46,9 @@ Nous utilisons ORB, un détecteur de points clés standard dans l'industrie de v
   Keypoint response: 	  0.00010481985373189673
   Keypoint size: 		    31.0
 ```,
-caption: [Exemple d'un point caractéristique extrait d'une image]
+  kind: "code",
+  supplement: [code],
+  caption: [Exemple d'un point caractéristique extrait d'une image]
 ) <keypoint_content>
 
 En plus de ces caractéristiques des keypoints, l'algorithme nous retourne des descripteurs des points. Ce sont des vecteurs matrices qui permettent de distinguer et reconnaitres les keypoints entre eux. 
@@ -87,6 +91,8 @@ Le but du `feature matching` est de faire correspondre les  points caractéristi
 
     return ret, idx1, idx2
     ```,
+    kind: "code",
+    supplement: [code],
     caption: [Implémentation de la fonction pour faire correspondre les points caractéristiques]
 )
 
@@ -131,7 +137,11 @@ Pour faire cette estimation, nous nous servons des points caractérisiques déte
     frame_1.pose = world_pose
 
     return idx1_inliers, idx2_inliers, Rt
-    ```
+    ```,
+
+  kind: "code",
+  supplement: [code],
+    caption: [Implémentation du code pour l'estimation des poses]
 )
 
 L'exécution de la fonction se déroule comme suit : 
@@ -157,6 +167,8 @@ L'exécution de la fonction se déroule comme suit :
     ret[:3, 3] = t
     return ret
     ```,
+  kind: "code",
+  supplement: [code],
     caption: [Implémentation de la fonction permettant de récupérer la matrice $R t$ à partir d'une matrice fondamentale]
 )
 
@@ -208,6 +220,8 @@ Cette première phase applique une triangulation linéaire entre les points corr
     good_pts4d = (np.abs(pts4d[:, 3]) > 0.005) & (pts4d[:, 2] > 0)
     # [...]
     ```,
+  kind: "code",
+  supplement: [code],
     caption: [Implémentation de la partie `triangulation du point` dans la fonction de trinagulation]
 )
 

@@ -26,6 +26,8 @@ Cette association nous permet ensuite de produire une carte 3D annotée, dans la
                         if point.id not in det.associated_point_ids:
                             det.associated_point_ids.append(point.id)
   ```,
+  kind: "code",
+  supplement: [code],
   caption: [Association des objets détectés aux points 3D reconstruits via la projection 2D des keypoints.]
 )
 
@@ -37,6 +39,8 @@ Cette association nous permet ensuite de produire une carte 3D annotée, dans la
     x1, y1, x2, y2 = bbox.bbox
     return x1 <= x <= x2 and y1 <= y <= y2
   ```,
+  kind: "code",
+  supplement: [code],
   caption: [fonction utilitaire permettant de savoir si un point est dans une bounding box ou non]
 ) <impl_function_pointinbox>
 
@@ -79,6 +83,8 @@ Pour visualiser le résultat, lors de l'export de la map 3D au format `.ply`, no
       pcd.colors = o3d.utility.Vector3dVector(np.array(colors))
       # [...]
   ```,
+  kind: "code",
+  supplement: [code],
   caption: [Extrait de l'implémentation de l'export montrant l'attribution d'une couleur par label détecté.]
 )
 

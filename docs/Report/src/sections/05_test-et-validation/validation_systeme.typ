@@ -18,6 +18,8 @@ Pour cette étape, la validation est principalement visuelle. On va extraire les
   plt.axis('off')
   plt.show()
   ```,
+  kind: "code",
+  supplement: [code],
   caption: [Extrait du notebook de validation où la superposition des points et de l'image a lieu]
 )
 
@@ -56,6 +58,8 @@ Pour cette étape de l'algorithme, la validation est également principalement v
   plt.axis('off')
   plt.show()
   ```,
+  kind: "code",
+  supplement: [code],
   caption: [Extrait du notebook de validation où la mise en lien des points des deux images a lieu]
 )
 
@@ -145,6 +149,8 @@ Nous comparons ensuite cette position projetée à la position 2D initiale extra
   print(f"Median distance : {np.median(distances):.4f} pixels")
   print(f"Mean distance: {np.mean(distances):.2f}px")
   ```,
+  kind: "code",
+  supplement: [code],
   caption: [Code de validation de la triangulation via reprojection des points 3D]
 )
 

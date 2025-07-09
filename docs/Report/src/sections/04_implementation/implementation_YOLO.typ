@@ -36,6 +36,8 @@ Cette section décrit l'implémentation du deuxième module du système, à savo
     
     return None
     ```,
+  kind: "code",
+  supplement: [code],
     caption: [Implémentation de la détection d'objets avec YOLOv11 dans une image]
 )
 
@@ -62,5 +64,7 @@ Enfin, la liste des objets détectés est stockée dans l'attribut `bboxes` de l
           if self.associated_point_ids is None:
               self.associated_point_ids = []
     ```,
+  kind: "code",
+  supplement: [code],
     caption: [classe servant à stocker les détections d'objets pour chaque image]
 ) <detectedObjects_class>
