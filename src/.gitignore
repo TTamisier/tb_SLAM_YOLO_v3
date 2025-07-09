@@ -1,0 +1,10 @@
+
+__pycache__/
+data/
+exports/
+.pytest_cache/
+old/
+*.pt
+*.whl
+structure.md
+sessions/
