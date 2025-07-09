@@ -29,7 +29,7 @@ Il est crucial, lors de la conception des structures de données, de permettre u
 
 #figure(
   image("../../img/diagrams/class_diagram_3.png", width: 80%),
-  caption: []
+  caption: [Diagramme des classes fondamentales de l'application]
 )
 
 ==== La classe `Map`
@@ -116,27 +116,32 @@ A la fin de l'initialisation, le point se rajoute lui même à la liste de point
 Dans ce système, plusieurs changements de repères sont nécessaires pour la reconstruction SLAM, mais également fusionner les données SLAM et YOLO. Chaque module travaille dans un espace propre qu'il faut systématiquement ramener à un référentiel commun pour construire une carte 3D cohérente. 
 #figure(
   image("../../img/diagrams/system_pipeline-Data transformation.png"),
-  caption: []
+  caption: [Chaine de transformation d'un point 2D à un point 3D dans le SLAM]
 )
-
 ==== Les différents repères
 /*
 Repère monde : Position « réelle » des objets.
-Repère caméra : Centré sur la caméra, son axe Z pointe vers l’avant.
+Repère caméra : Centré sur la caméra, son axe Z pointe vers l'avant.
 Repère image : Un plan perpendiculaire à Zc, à distance focale f.
-Repère pixel : En pixels, souvent l’origine est en haut à gauche
+Repère pixel : En pixels, souvent l'origine est en haut à gauche
 */
-#text(red, [TODO])
-==== Les paramètres extrinsèques et intrinsèques
-/*
-- K
-- Rt
-- Comment ils sont trouvés (dataset etc.)
-*/
-#text(red, [TODO])
-==== Exemples de changements de repères en python
-/* 
-donner des exemples que j'ai déjà dans mon implémentation
-*/
-#text(red, [TODO])
+- *Repère monde* ($R_w$) : le référentiel global du système. C'est dans ce repère que sont exprimés les poses des caméras et les points 3D finaux. Noté $P_w = mat(X_m; Y_m; Z_m)$.
+- *Repère caméra* ($R_c$) : centré sur la caméra, avec $Z_c$ pointant vers l'avant. Obtenu via la pose caméra : $P_c = R \cdot P_w + t$.
+- *Repère image* ($R_i$) : projection perspective sur le plan image (focale). Coordonnées homogènes : $p_i = K \cdot P_c$.
+- *Repère pixel* ($R_p$) : système discret de l'image, exprimé en pixels. On normalise les coordonnées homogènes pour obtenir $[u, v]$.
+
+=== Paramètres intrinsèques et extrinsèques
+
+- Matrice **intrinsèque** $K$ : contient la focale $(f_x, f_y)$ et le centre optique $(c_x, c_y)$.
+$$$
+  K = mat(
+  f_x, 0, c_x;
+  0, f_y, c_y;
+  0, 0, 1
+  )
+$$$
+- Matrice *extrinsèque* $[R|t]$ : encode la pose de la caméra par rapport au repère monde (issue du SLAM).
+
+=== Remarques
+Une bonne gestion des repères est indispensable : une erreur dans la calibration ou dans les conversions peut provoquer des erreurs qui vont s'accumuler au fur est à mesure de la progression du SLAM et fausser entièrement la carte générée.
 

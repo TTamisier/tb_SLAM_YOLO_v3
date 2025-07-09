@@ -69,5 +69,5 @@ Ce graphique nous permet de comparer deux éléments :
 - la latence d'inférence : c'est le délai entre la présentation d'une entrée à un modèle et la génération d'une prédiction à partir de cette entrée. 
 
 Les conclusions que l'on peut tirer sont les suivantes :
-- le modèle 11 à le meilleur rapport précision / rapidité
-#text(red, [TODO])
+- le modèle 11 à la meilleure précision
+- le modèle 11 à la latence la plus basse

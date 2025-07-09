@@ -45,7 +45,7 @@ Le vSLAM avec une caméra monoculaire ajouter une difficulté supplémentaire : 
 
 #figure(
   image("../../img/vSLAM_example.jpg", width: 70%),
-  caption: ""
+  caption: [Exemple d'output d'un vSLAM où on peut voir la trajectoire de la machine et le nuage de point de la reconstruction 3D]
 )
 
 === Comment fonctionne le vSLAM ?
@@ -57,7 +57,7 @@ Le vSLAM avec une caméra monoculaire ajouter une difficulté supplémentaire : 
 
 #figure(
   image("../../img/vSLAM_structure.jpg"),
-  caption: [Représentation haut niveau des algorithmes fondamentaux d'en vSLAM.]
+  caption: [Représentation haut niveau des algorithmes fondamentaux d'un vSLAM.]
 )
 
 === Les algorithmes frontend
@@ -67,7 +67,7 @@ Les principaux algorithmes frontend sont:
 
 #figure(
   image("../../img/orb.png", width: 75%),
-  caption:  [Illustration des pixels utilisé par ORB pour savoir si un point est un ou non]
+  caption:  [Illustration des pixels utilisé par ORB pour savoir si un point est un point caractéristique ou non]
 )
 
 #figure(

@@ -18,6 +18,8 @@ Pour cette étape, la validation est principalement visuelle. On va extraire les
   plt.axis('off')
   plt.show()
   ```,
+  kind: "code",
+  supplement: [code],
   caption: [Extrait du notebook de validation où la superposition des points et de l'image a lieu]
 )
 
@@ -56,6 +58,8 @@ Pour cette étape de l'algorithme, la validation est également principalement v
   plt.axis('off')
   plt.show()
   ```,
+  kind: "code",
+  supplement: [code],
   caption: [Extrait du notebook de validation où la mise en lien des points des deux images a lieu]
 )
 
@@ -74,27 +78,35 @@ Deux méthodes sont utilisées pour cette comparaison :
 2. Le calcul de l'erreur quadratique moyenne (RMSE) entre les poses alignées.
 
 #figure(
-  image("../../img/pose_estimation_validation_1.png", width: 75%),
+  image("../../img/pose_estimation_validation_3.png", width: 75%),
   caption: [Comparaison des poses estimées et des poses de la ground truth dans l'espace 3D après alignement]
 )
 
-Cette visualisation concerne les 100 premières frames du dataset, période pendant laquelle le drone est supposé statique au sol. On observe une divergence marquée entre les poses estimées et la ground truth. La trajectoire estimée présente des oscillations importantes, notamment sur l'axe vertical (z), alors que la trajectoire réelle est lisse et quasi-constante.
+Cette visualisation correspond aux images 100 à 200 du dataset, période durant laquelle le drone est en vol actif.
 
-Cette divergence est attendue dans un système SLAM monoculaire, qui ne dispose pas d'information directe sur la profondeur absolue. De plus, sur un drone immobile, les images successives sont très similaires, ce qui complique l'estimation de mouvement par la seule géométrie épipolaire.
+La trajectoire estimée reste globalement centrée et compacte, avec une forte dispersion erratique. En particulier :
+- les oscillations rapides en z indiquent des erreurs importantes dans l'estimation de la profondeur,
+- la trajectoire estimée semble centrée dans une zone plus restreinte que la vraie trajectoire,
+- malgré l'alignement spatial, la structure globale du mouvement ne correspond pas à la groundtruth, bien que les différences soit petite en terme d'échelle.
+
+
+Ce comportement peut s'expliquer par les limitations du SLAM monoculaire :
+- absence de repère absolu de l'échelle,
+- mouvements rapides ou flous qui perturbent la détection de features,
+- accumulation d'erreurs sur plusieurs frames sans correction globale (pas de loop closure ici).
 
 Pour compléter cette analyse, nous observons l'évolution des distances entre chaque paire de poses correspondantes :
 
 #figure(
-  image("../../img/pose_estimation_validation_2.png", width: 75%),
+  image("../../img/pose_estimation_validation_4.png", width: 75%),
   caption: [Distance entre les positions estimées et réelles des caméras pour les 100 premières frames]
 )
 
-La RMSE est de *0.0014 m*, ce qui reste faible en valeur absolue, mais peu représentatif dans ce cas précis (absence de déplacement réel). On remarque que l'erreur est significativement plus élevée dans les 20 premières frames. Cela peut s'expliquer par :
-- un manque de stabilité initiale du tracking,
-- une mauvaise calibration initiale (erreur dans la pose initiale ou les intrinsics),
-- ou le fait que le bundle adjustment n'a pas encore eu assez d'informations pour régulariser correctement la trajectoire.
+La RMSE est de *0.0002 m*, ce qui est numériquement faible, mais cette valeur masque une réalité plus complexe : une *concentration d'erreurs faibles* sur certaines poses et *des pics localisés* sur d'autres. Le graphe montre notamment une forme en U, ce qui suggère que la trajectoire est globalement trop "contractée" autour d'un point central.
 
-À partir de la 20e frame, les erreurs deviennent plus faibles et plus régulières, ce qui suggère une convergence progressive du système vers une solution plus cohérente.
+Cela peut indiquer que le système :
+- parvient à estimer correctement des mouvements locaux,
+- mais échoue à représenter une dynamique globale correcte sans contrainte supplémentaire (loop closure ou inertie).
 
 ==== Validation de l'étape `triangulation`
 Pour évaluer la qualité de la triangulation, nous utilisons une méthode classique de validation basée sur la "reprojection des points 3D"
@@ -137,6 +149,8 @@ Nous comparons ensuite cette position projetée à la position 2D initiale extra
   print(f"Median distance : {np.median(distances):.4f} pixels")
   print(f"Mean distance: {np.mean(distances):.2f}px")
   ```,
+  kind: "code",
+  supplement: [code],
   caption: [Code de validation de la triangulation via reprojection des points 3D]
 )
 

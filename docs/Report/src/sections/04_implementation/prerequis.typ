@@ -9,8 +9,8 @@ Le système a été développé et testé dans l'environnement suivant :
 
 === Dépendances principales
 Le projet utilise les bibliothèques suivantes :
-
-#table(
+#figure(
+table(
   columns: (auto, auto),
   inset: 7pt,
   table.header(
@@ -20,7 +20,7 @@ Le projet utilise les bibliothèques suivantes :
   [`Ultralytics`], [Détection d'objets avec YOLOv11],
   [`g2o`], [Optimisation du graphe (bundle adjustment)],
   [`Open3D`], [Export et visualisation de nuages de points],
-)
+))
 
 === Installation de `g2o`
 Dans le cadre de cette application, `g2o` est installé via Conda, ce qui simplifie la gestion de l’environnement. Toutefois, cette version Python est partielle : certaines classes et types de solveurs disponibles dans la version C++ ne sont pas exposés en Python ou présentent des comportements différents.
@@ -42,6 +42,8 @@ Pour assurer la compatibilité avec l’optimisation backend (bundle adjustment)
   # devient
   v_xyz = g2o.VertexPointXYZ()
   ```,
+  kind: "code",
+  supplement: [code],
   caption: [Méthodes à remplacer dans le bundle adjustement pour pouvoir utiliser la version de `g2o` disponible avec Conda]
 )
 
