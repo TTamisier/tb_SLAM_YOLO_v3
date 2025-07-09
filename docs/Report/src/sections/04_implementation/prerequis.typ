@@ -23,9 +23,9 @@ table(
 ))
 
 === Installation de `g2o`
-Dans le cadre de cette application, `g2o` est installé via Conda, ce qui simplifie la gestion de l’environnement. Toutefois, cette version Python est partielle : certaines classes et types de solveurs disponibles dans la version C++ ne sont pas exposés en Python ou présentent des comportements différents.
+Dans le cadre de cette application, `g2o` est installé via Conda, ce qui simplifie la gestion de l'environnement. Toutefois, cette version Python est partielle : certaines classes et types de solveurs disponibles dans la version C++ ne sont pas exposés en Python ou présentent des comportements différents.
 
-Pour assurer la compatibilité avec l’optimisation backend (bundle adjustment), plusieurs modifications ont été apportées au code :
+Pour assurer la compatibilité avec l'optimisation backend (bundle adjustment), plusieurs modifications ont été apportées au code :
 
 #figure(
   ```python

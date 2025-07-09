@@ -1,11 +1,13 @@
 opencv
 scikit-image
-g2o
 pytest
 ultralytics
-numpy
+numpy==1.26
 scipy
 scikit-image
 PySDL2
 tqdm
 g2o
+pytorch
+eigen
+open3d
