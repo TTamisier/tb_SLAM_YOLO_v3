@@ -10,16 +10,16 @@ Le système produit un nuage de points 3D enrichi de labels sémantiques, permet
 
 ## Structure du repo
 - **docs/** : Documentation du projet
-  - PV/ : Procès verbaux lier au projet
-  - CDC/ : Cahier des charges du projet (sources + pdf)
-  - report/ : Rapport du projet (sources + pdf)
+  - PV/ : Procès-verbaux lier au projet
+  - CDC/ : Cahier des charges du projet (sources + PDF)
+  - report/ : Rapport du projet (sources + PDF)
 - **evaluation/** : Evaluation du système développé **WIP**
-- **notbooks/** : Jupyter notebook réalisés durant le projet
+- **notbooks/** : Jupyter notebooks réalisés durant le projet
   - SLAM_validation.ipynb : Validation de toutes les étapes du SLAM
   - comparison_feature_extraction.ipynb : Comparaison entre l'extraction des points caractéristiques avec `goodFeaturesToTrack` et `detectAndCompute`
   - frontend_algorithms : implémentation des algorithmes frontend tel que décrit dans l'article [Understanding Visual SLAM for Robotics Perception](https://learnopencv.com/monocular-slam-in-python/#)
   - poc_1.ipynb : Proof of concept du couplage entre SLAM et YOLO
-  - poc_2.ipynb : Proof of concept du couplage entre SLAM et YOLO avec tracking de points
+  - poc_2.ipynb : Proof of concept du couplage entre SLAM et YOLO avec tracking des points
 - **src/** : Fichiers sources du projet
   - main.py : point d'entrée du système
 
@@ -65,8 +65,8 @@ Le dataset EUROC qui a été utilisé pour ce projet peut être retrouvé ici : 
     ```
 4. A chaque fois que le programme est lancé, un nouveau dossier est créer dans le dossier "sessions". Celui-ci contient :
    - Les logs du déroulement du projet
-   - L'association point3d-label yolo
+   - L'association point 3D - label YOLO
    - Les points 3D après triangulation (raw) et les points 3D après le bundle adjustment (optimized)
    - Les poses de la caméra
 
-Un fichier de chaque est généré à chaque image traité donc vous pouvez quitter l'application à tout moment et quand même avoir les fichiers 3D
+Dès qu'une image du flux est traitée un export des données est fait, donc vous pouvez quitter l'application à tout moment et quand même avoir les fichiers dans le dossier "sessions"
