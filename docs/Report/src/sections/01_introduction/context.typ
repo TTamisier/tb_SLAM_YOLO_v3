@@ -5,11 +5,11 @@ Un des principaux défis de la navigation autonome réside dans la capacité de 
 - *SLAM* (Simultaneous Localization and Mapping) : permet de reconstruire une carte 3D de l'environnement à partir d'un flux vidéo et de localiser l'agent mobile dans cette carte.
 - *YOLO* (You Only Look Once) : permet de détecter et classifier les objets présents dans les images du flux vidéo.
 
-L’objectif principal est de coupler ces deux approches afin de produire une carte 3D enrichie d’annotations sémantiques, c’est-à-dire une représentation spatiale dans laquelle chaque point 3D peut être associé à une catégorie d’objet détectée dans les images.
+L'objectif principal est de coupler ces deux approches afin de produire une carte 3D enrichie d'annotations sémantiques, c'est-à-dire une représentation spatiale dans laquelle chaque point 3D peut être associé à une catégorie d'objet détectée dans les images.
 
-Le système repose exclusivement sur un flux vidéo monoculaire, typiquement issu d’une caméra embarquée, ce qui constitue une contrainte forte pour la reconstruction 3D (notamment en ce qui concerne la profondeur). 
+Le système repose exclusivement sur un flux vidéo monoculaire, typiquement issu d'une caméra embarquée, ce qui constitue une contrainte forte pour la reconstruction 3D (notamment en ce qui concerne la profondeur). 
 
-Enfin, le projet vise aussi à évaluer la complémentarité des modules : jusqu’à quel point la détection d’objets améliore la compréhension de la scène, et comment l’intégration des annotations dans la carte 3D peut enrichir la navigation autonome
+Enfin, le projet vise aussi à évaluer la complémentarité des modules : jusqu'à quel point la détection d'objets améliore la compréhension de la scène, et comment l'intégration des annotations dans la carte 3D peut enrichir la navigation autonome
 
 #figure(
   image("../../../../CDC/src/img/diagram_v2.png"),
