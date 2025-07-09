@@ -35,6 +35,24 @@
   author: [],
   body
 ) = {
+  import "@preview/codly:1.2.0": *
+  show: codly-init.with()
+  
+  codly(
+    stroke: 1pt + luma(150),
+    radius: 0.6em,
+    zebra-fill: luma(245),
+    lang-inset: 0.5em,
+    lang-outset: (x: 0.5em, y: 0em),
+    breakable: true,
+    highlights: (
+    ),
+    languages: (
+      python: (name: " Python", icon: "🐍", color: rgb("#89c4f4")),
+      shell : (name: "")
+      
+    )
+  )
   set page(
     margin: 1in,
     numbering: "1",

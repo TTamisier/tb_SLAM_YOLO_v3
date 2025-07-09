@@ -29,7 +29,7 @@ Il est crucial, lors de la conception des structures de données, de permettre u
 
 #figure(
   image("../../img/diagrams/class_diagram_3.png", width: 80%),
-  caption: []
+  caption: [Diagramme des classes fondamentales de l'application]
 )
 
 ==== La classe `Map`
