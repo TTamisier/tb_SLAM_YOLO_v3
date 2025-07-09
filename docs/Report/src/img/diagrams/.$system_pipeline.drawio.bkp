@@ -1,0 +1,73 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/27.0.9 Chrome/134.0.6998.205 Electron/35.4.0 Safari/537.36" version="27.0.9">
+  <diagram name="Page-1" id="x8FGy3NXwJsE3ox5VDh-">
+    <mxGraphModel dx="1426" dy="2010" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="3WP-o_lG-Df61UiBH20C-31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="3WP-o_lG-Df61UiBH20C-5" target="3WP-o_lG-Df61UiBH20C-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-5" value="Feature Extaction" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="179.995" y="130" width="130" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-28" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="3WP-o_lG-Df61UiBH20C-6" target="3WP-o_lG-Df61UiBH20C-9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-6" value="" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;image=img/lib/azure2/general/Image.svg;imageBorder=default;strokeWidth=0.5;" vertex="1" parent="1">
+          <mxGeometry x="537.45" y="-60" width="64" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="3WP-o_lG-Df61UiBH20C-7" target="3WP-o_lG-Df61UiBH20C-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-7" value="" style="image;aspect=fixed;html=1;points=[];align=center;fontSize=12;image=img/lib/azure2/general/Image.svg;imageBorder=default;strokeWidth=0.5;" vertex="1" parent="1">
+          <mxGeometry x="214.45" y="-60" width="61.09" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="3WP-o_lG-Df61UiBH20C-8" target="3WP-o_lG-Df61UiBH20C-14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-8" value="Feature Matching" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="344.45" y="130" width="130" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-30" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="3WP-o_lG-Df61UiBH20C-9" target="3WP-o_lG-Df61UiBH20C-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-9" value="Feature Extaction" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="504.45" y="130" width="130" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-32" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="3WP-o_lG-Df61UiBH20C-14" target="3WP-o_lG-Df61UiBH20C-15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-14" value="Pose estimation" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="344.45" y="230" width="130" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-33" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="3WP-o_lG-Df61UiBH20C-15" target="3WP-o_lG-Df61UiBH20C-18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-15" value="Triangulation" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="344.45" y="310" width="130" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="3WP-o_lG-Df61UiBH20C-18" target="3WP-o_lG-Df61UiBH20C-24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-18" value="Bundle adjustment" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="344.45" y="390" width="130" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-19" value="Pose Graph Optimisation" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="344.45" y="550" width="130" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-22" value="Frame I" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="214.995" y="-90" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-23" value="Frame I+1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="539.45" y="-90" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-35" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="3WP-o_lG-Df61UiBH20C-24" target="3WP-o_lG-Df61UiBH20C-19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="3WP-o_lG-Df61UiBH20C-24" value="Loop Closure" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="344.45" y="470" width="130" height="52" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
