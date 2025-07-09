@@ -1,4 +1,4 @@
-= Executive summary #text(red, "TODO")
+= Executive summary
 
 == Objectif du projet
 Dans le domaine de la navigation autonome, une machine doit non seulement comprendre sa position dans un environnement, mais on veut également qu'elle puisse y reconnaître des objets pertinents. L'objectif de ce projet est de *développer un système combinant SLAM et YOLO* permettant de *reconstruire une carte 3D annotée sémantiquement à partir d'un flux vidéo monoculaire*.
@@ -25,6 +25,7 @@ Le système développé est *fonctionnel* et permet de générer une reconstruct
 Cependant, faute de temps, *aucune évaluation chiffrée de la précision* (par rapport au ground truth du dataset EUROC) n'a encore été réalisée. Il reste donc un travail d'évaluation et de calibration pour valider pleinement la précision de la reconstruction.
 
 #figure(
-image("../../img/Mountain_height_by_triangulation.svg.png", width: 80%),
-caption: [Carte 3D générée par le système, avec annotation sémantique des objets détectés]
+image("../../img/export.png", width: 80%),
+caption: [Carte 3D générée par le système. Les points verts sont les points caractéristiques qui n'ont pas de label. Les points de couleurs sont les points qui ont un label et les points rouges sont les différentes pose de la caméra]
 ) <exec_summary_visualization>
+
