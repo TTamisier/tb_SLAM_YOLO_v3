@@ -1,0 +1,3 @@
+L'objectif principal a été atteint. Un prototype opérationnel a été développé, capable d'intégrer les modules SLAM et YOLO dans une même pipeline. Le système reconstruit une carte 3D à partir d'un flux vidéo monoculaire et y associe des annotations sémantiques en projetant les objets détectés dans l'espace. Cette carte est ensuite exportée et visualisable avec les objets reconnus.
+
+Les deux objectifs secondaires, à savoir la détection d'objets par prompt et le rendu par Gaussian Splatting, n'ont pas été réalisés. Leur mise en oeuvre a été repoussée afin de concentrer les efforts sur l'intégration et la stabilisation du pipeline principal. Les bases techniques nécessaires ont toutefois été identifiées pour permettre leur exploration dans un travail futur
