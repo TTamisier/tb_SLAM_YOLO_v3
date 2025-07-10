@@ -25,7 +25,7 @@ table(
 === Installation de `g2o`
 Dans le cadre de cette application, `g2o` est installé via Conda, ce qui simplifie la gestion de l'environnement. Toutefois, cette version Python est partielle : certaines classes et types de solveurs disponibles dans la version C++ ne sont pas exposés en Python ou présentent des comportements différents.
 
-Pour assurer la compatibilité avec l'optimisation backend (bundle adjustment), plusieurs modifications ont été apportées au code :
+Pour assurer la compatibilité avec l'optimisation backend (bundle adjustment), plusieurs modifications ont été apportées au code (@code_adaptation_g2o) :
 
 #figure(
   ```python
@@ -45,7 +45,7 @@ Pour assurer la compatibilité avec l'optimisation backend (bundle adjustment), 
   kind: "code",
   supplement: [code],
   caption: [Méthodes à remplacer dans le bundle adjustement pour pouvoir utiliser la version de `g2o` disponible avec Conda]
-)
+) <code_adaptation_g2o>
 
 Ces changements permettent à l'optimiseur de fonctionner correctement dans un environnement Python sans nécessiter de compilation manuelle. Néanmoins, cela limite l'accès à certains solveurs plus performants ou adaptés à des graphes très larges
 

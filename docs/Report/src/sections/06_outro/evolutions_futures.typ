@@ -6,9 +6,9 @@ Cette section discute des améliorations potentielles du système ainsi que des 
 === Évaluation rigoureuse du pipeline SLAM + YOLO
 Le système actuel ne bénéficie pas encore d'une évaluation complète. Une évolution nécessaire consisterait à définir une méthodologie de test permettant de mesurer :
 
-- la précision de la reconstruction géométrique (via la ground truth 3D des datasets comme EUROC) ;
-- la qualité des détections YOLO (mAP, recall, précision, etc.) ;
-- la cohérence spatiale des annotations sémantiques dans l'environnement reconstruit.
+- La précision de la reconstruction géométrique (via la ground truth 3D des datasets comme EUROC) ;
+- La qualité des détections YOLO (mAP, recall, précision, etc.) ;
+- La cohérence spatiale des annotations sémantiques dans l'environnement reconstruit.
 
 Une attention particulière devrait être portée à l'analyse de la complémentarité entre SLAM et YOLO, en étudiant par exemple l'influence de la qualité des détections sur la précision de l'annotation 3D.
 
@@ -21,10 +21,10 @@ Le module SLAM actuel, basé sur une version pédagogique (type pySLAM), présen
 Cela nécessiterait un travail de couplage avec le module YOLO existant.
 
 === Renforcement du backend SLAM
-Une autre amélioration consisterait à compléter les modules backend. Actuellement, seul le *Bundle Adjustment* est implémenté (via g2o). Des fonctionnalités critiques comme :
+Une autre amélioration consisterait à compléter les modules backend. Actuellement, seul le *Bundle Adjustment* est implémenté (via g2o). Des fonctionnalités critiques doivent encore être intégrée, comme :
 - *Loop Closure Detection*,
 - *Pose Graph Optimization*
-restent à intégrer. Elles sont essentielles pour garantir la cohérence globale de la carte sur de longues séquences et limiter les dérives de trajectoire.
+Elles sont essentielles pour garantir la cohérence globale de la carte sur de longues séquences et limiter les dérives de trajectoire.
 
 == Travaux futurs : enrichissement fonctionnel
 

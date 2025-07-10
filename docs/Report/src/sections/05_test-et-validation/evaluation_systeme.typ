@@ -1,24 +1,30 @@
 == Évaluation du système
-Dans cette section nous parlons des manières d'évaluer ce projet. En effet, par manque de temps l'évaluation quantitative fixée dans le cahier des charges n'a pas pu être réalisée. Nous allons donc explorer d'autres approches qui peuvent être plus intéressantes par rapporte aux découvertes faites pendant se travail.
+Dans cette section, nous parlons des manières d'évaluer ce projet. En effet, par manque de temps, l'évaluation quantitative fixée dans le cahier des charges n'a pas pu être réalisée. Nous allons donc explorer d'autres approches qui peuvent être plus intéressantes par rapport aux découvertes faites pendant ce travail.
 
 === Évaluation géométrique (piste initiale)
 
 Une première approche d'évaluation du système repose sur la comparaison de la reconstruction 3D obtenue avec une ground truth. Cette méthode s'appuie sur les données de référence fournies par le dataset EUROC, qui propose à la fois des trajectoires de caméra précises et un nuage de points 3D de l'environnement (via scanner laser Leica MS50).
 
-Un script expérimental a été mis en place pour comparer visuellement les nuages de points reconstruits avec la référence. Cependant, cette piste n'a pas été explorée en profondeur, par manque de temps et de maturité dans le pipeline de reconstruction. Les tests réalisés se limitent à une comparaison visuelle et qualitative sur quelques frames, sans métriques quantitatives rigoureuses (type RMSE, précision 3D ou écart moyen).
+Un premier script d'évaluation a été mis en place dans le but d'évaluer la distance entre les deux nuages de points. Les points générés par le système sont alignés et mis à l'échelle des points de la ground truth. Ensuite, on compare la distance entre les points (@gt_output_comparison). 
 
 #figure(
-  image("../../img/res_gt_compare_.png"),
+  image("../../img/export_2.png"),
   caption: [Comparaison visuelle du scan du ground truth avec le output du système]
+) <gt_output_comparison>
+
+La mesure de distance entre les deux nuages de points nous donne une erreur moyenne. Dans notre cas, l'erreur moyenne est : 
+
+#figure(
+  ```
+  Erreur moyenne : 0.5554
+  ```
 )
 
-On peut voir sur le visuel que les points ont été alignés mais pas mis à la même échelle.
-
-De plus, cette évaluation géométrique ne prend pas en compte l'aspect sémantique du projet, ni l'impact du couplage entre SLAM et YOLO, ce qui en limite l'intérêt au vu des objectifs fixés.
+On peut donc constater que l'objectif d'avoir une erreur moyenne inférieure à 10cm n'a pas été atteint. Cependant, ceci reste une évaluation rudimentaire et non complète. De plus, les diverses améliorations possibles rendent très prometteur le fait d'avoir une meilleure précision dans le futur.
 
 === Complémentarité fonctionnelle de SLAM et YOLO
 
-Une piste plus pertinente, consiste à évaluer le système au travers de la complémentarité fonctionnelle entre les deux modules. En effet, le couplage entre SLAM et YOLO ne sert pas uniquement à créer une carte 3D et une liste d'objets détectés, mais peut faire émerger des fonctionnalités nouvelles grâce à leur interaction.
+Une piste pertinente consiste à évaluer le système au travers de la complémentarité fonctionnelle entre les deux modules. En effet, le couplage entre SLAM et YOLO ne sert pas uniquement à créer une carte 3D et une liste d'objets détectés, mais peut faire émerger des fonctionnalités nouvelles grâce à leur interaction.
 
 Plusieurs éléments viennent illustrer cette complémentarité :
 
@@ -43,3 +49,9 @@ En prenant tout ceci en compte, on pourra envisager des évaluations plus approp
 - *Analyse qualitative* : visualiser la carte 3D annotée pour observer l'organisation des points et des labels. Même sans mesure formelle, cette étape permet de détecter des incohérences, des zones floues ou des artefacts (objets mal localisés, labels erratiques, etc.).
 
 Ces pistes ne nécessitent pas nécessairement une ground truth complète, mais exploitent les spécificités du système couplé pour mettre en évidence ses apports ou ses limites dans des contextes d'usage réalistes.
+
+== Conclusion de l'évaluation
+Ce que nous pouvons retenir est que : 
+- Actuellement, nous avons une erreur de précision moyenne de *50cm*
+- Le projet a encore beaucoup de potentiel pour être amélioré
+- Il peut être intéressant d'évaluer la complémentarité des modules SLAM et YOLO, au lieu de mesurer simplement la précision

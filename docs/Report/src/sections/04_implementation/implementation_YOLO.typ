@@ -39,9 +39,9 @@ Cette section décrit l'implémentation du deuxième module du système, à savo
   kind: "code",
   supplement: [code],
     caption: [Implémentation de la détection d'objets avec YOLOv11 dans une image]
-)
+) <impl_yolo>
 
-L'image reçue est directement transmise au modèle YOLO chargé en mémoire, dans notre cas YOLOv11. Celui-ci retourne une liste de prédictions, contenant les coordonnées des boîtes détectées, les identifiants de classe, et les scores de confiance associés. Ces résultats sont ensuite convertis en objets Python exploitables par le reste du système.
+L'image reçue est directement transmise au modèle YOLO chargé en mémoire, dans notre cas YOLOv11. Celui-ci retourne une liste de prédictions, contenant les coordonnées des boîtes détectées, les identifiants de classe, et les scores de confiance associés. Ces résultats sont ensuite convertis en objets Python exploitables par le reste du système (@impl_yolo).
 
 Pour chaque boîte détectée, un seuil de confiance est appliqué (ici fixé à `0.5`) afin de filtrer les détections peu fiables. Seules les boîtes dépassant ce seuil sont conservées. Chaque détection est ensuite encapsulée dans une instance de la classe `DetectedObject` (@detectedObjects_class), qui enregistre la position 2D de la boîte, la classe détectée, et une liste vide d'ID de points 3D associés (une liste vide qui sera remplie lors de l'étape du couplage entre SLAM et YOLO).
 
