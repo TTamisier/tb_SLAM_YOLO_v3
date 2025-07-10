@@ -2,7 +2,7 @@
 
 *Objectif du projet*\
 Dans le domaine de la navigation autonome, une machine doit non seulement comprendre sa position dans un environnement, mais on veut également qu'elle puisse y reconnaître des objets pertinents. L'objectif de ce projet est de développer un système combinant SLAM et YOLO permettant de *reconstruire une carte 3D annotée sémantiquement à partir d'un flux vidéo monoculaire*.
-Le système vise à annoter les objets détectés dans l'environnement 3D avec une précision suffisant pour, à terme, permettre une navigation vers un objet cible.
+Le système vise à annoter les objets détectés dans l'environnement 3D avec une précision suffisante pour, à terme, permettre une navigation vers un objet cible.
 
 *Méthodologie*\
 Le système repose sur *deux modules parallèles* travaillant sur les mêmes images :
@@ -14,7 +14,7 @@ Les deux modules sont ensuite couplés par une méthode d'association basée sur
 
 *Résultats*\
 Le système développé est *fonctionnel* et permet de générer une reconstruction 3D enrichie d'annotations sémantiques à partir de séquences monoculaires. Les objets reconnus sont visibles dans le nuage de points exporté.
-L'objectif défini n'est pas atteint. En effet, une comparaison des distances entre le nuage de points généré et celui fourni dans le dataset nous indique une erreur moyenne de *50cm*. Cependant, les différentes améliorations possible montre qu'une meilleure précision peut être atteinte. 
+L'objectif défini n'est pas atteint. En effet, une comparaison des distances entre le nuage de points généré et celui fourni dans le dataset nous indique une erreur moyenne de *50cm* (@exec_summary_visualization). Cependant, les différentes améliorations possible montrent qu'une meilleure précision peut être atteinte. 
 
 #figure(
 image("../../img/export_2.png", width: 70%),

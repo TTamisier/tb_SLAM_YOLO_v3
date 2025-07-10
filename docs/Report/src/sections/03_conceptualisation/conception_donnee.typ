@@ -2,7 +2,7 @@
 
 La modélisation des données vise à fournir une vue d'ensemble des informations manipulées dans le système, ainsi que des relations qu'elles entretiennent. Elle permet de mieux comprendre le flux d'informations entre les différents modules (SLAM, YOLO).
 
-Dans le cas de ce projet, il y a plusieurs données qui nous intéresse :
+Dans le cas de ce projet, il y a plusieurs données qui nous intéresse (@EA_diagram) :
 1. *Les images (frames)* : Ce sont les images extraites du flux vidéo monoculaire. Elles sont le point d'entrée des modules SLAM et YOLO, et servent de support aux détections de features et d'objets. 
 2. *Les points 2D (keypoints)* : Ils sont détectés dans chaque image par l'algorithme de SLAM (ex. ORB d'OpenCV). Ces points d'intérêt sont utilisés pour le feature matching entre les images, la triangulation et le calcul de la pose de la caméra. Ils peuvent aussi être associés aux détections d'objets si leur position se trouve à l'intérieur d'une boîte englobante YOLO.
 3. *Les points 3D* : Ces derniers sont séparé en deux type de données différentes : 
@@ -13,7 +13,7 @@ Dans le cas de ce projet, il y a plusieurs données qui nous intéresse :
 #figure(
   image("../../img/diagrams/system_pipeline-Data EA.png"),
   caption: "Diagramme EA des données présentes dans le système"
-)
+) <EA_diagram>
 
 Il est crucial, lors de la conception des structures de données, de permettre une navigation fluide entre les entités : remonter d'un point 3D à son origine 2D, à l'image source ou à la détection associée. Cela garantit la cohérence entre les différents niveaux d'abstraction.
 
@@ -30,12 +30,12 @@ Il est crucial, lors de la conception des structures de données, de permettre u
 #figure(
   image("../../img/diagrams/class_diagram_3.png", width: 80%),
   caption: [Diagramme des classes fondamentales de l'application]
-)
+) <class_diagram>
 
 ==== La classe `Map`
-La classe `Map` représente notre environemment de travail, aussi bien 2D que 3D. Il contient une liste de référence vers le Frame qui le compose et également une liste des Points présents. Ces deux informations représente l'entièreté des données exploitée dans ce système.
+La classe `Map` représente notre environnement de travail, aussi bien 2D que 3D. Il contient une liste de référence vers le Frame qui le compose et également une liste des Points présents. Ces deux informations représentent l'entièreté des données exploitées dans ce système.
 
-La classe `Map`de base ressemble à ceci : 
+La classe `Map` de base ressemble à ceci : 
 #figure(
   ```python
   class Map(object):
@@ -50,11 +50,11 @@ La classe `Map`de base ressemble à ceci :
 )
 
 ==== La classe `Frame`
-La classe `Frame` représente une image ainsi que les métadonnées qui la caractérise. Les éléments les plus importants sont : 
+La classe `Frame` représente une image ainsi que les métadonnées qui la caractérisent. Les éléments les plus importants sont : 
 - *K* : Matrice créée à partir des paramètres intrinsèques de la caméra
 - *keypoints* : les features extraites par l'algorithme ORB lors de l'opération `feature_extraction`
 - *pts* : Ce sont les coordonnées 2D des keypoints
-- *descriptors* : Ce sont les matrices qui décrivent les point clés trouvés sur l'image
+- *descriptors* : Ce sont les matrices qui décrivent les points clés trouvés sur l'image
 - *pose* : il s'agit de la position et rotation de la caméra dans l'environnement 
 
 #figure(
@@ -81,7 +81,7 @@ La classe `Frame` représente une image ainsi que les métadonnées qui la carac
   caption: [Implémentation de la classe `Frame`])
 
 ==== La classe `Point`
-Un `Point` est une classe qui représente un point détecté dans une frame. Cette classe nous permet de tracker l'apparition du points à travers différentes frames et surtout nous pouvons stocker ces coordonnées 2D dans chaque Frame tout en enregistrant ses coordonnées 4D (3D + homogène).
+Un `Point` est une classe qui représente un point détecté dans une frame. Cette classe nous permet de tracker l'apparition des points à travers différentes frames et surtout nous pouvons stocker ces coordonnées 2D dans chaque frame tout en enregistrant ses coordonnées 4D (3D + homogène).
 
 La classe `Point` de base ressemble à ceci :
 #figure(
@@ -105,11 +105,11 @@ class Point(object):
   caption: [Implémentation de base de la classe `Point`])
 )
 
-On peut voir ci-dessus, que chaque point à une liste de `labels`. Ce sont les classes détectées par l'alforithme YOLO sur l'image en question. Tous les points ont entre 0 et $n$ labels. On peut également remarquer que nous concervons deux types de points 3D : 
+On peut voir ci-dessus que chaque point a une liste de `labels`. Ce sont les classes détectées par l'algorithme YOLO sur l'image en question. Tous les points ont entre 0 et $n$ labels. On peut également remarquer que nous conservons deux types de points 3D : 
 - *point3D_raw* : Ce sont les points 3D "brute", c'est-à-dire qu'il n'y a pas encore eu d'optimisation dessus
 - *point3D_optimized* : Ce sont les points 3D après avoir été optimisés, notamment par le "bundle adjustement"
 
-A la fin de l'initialisation, le point se rajoute lui même à la liste de points de la map. 
+A la fin de l'initialisation, le point se rajoute lui-même à la liste de points de la map. 
 
 === Changement de repères dans le système 
 

@@ -2,7 +2,7 @@
 
 Cette section met en évidence les principales difficultés rencontrées au cours du développement du système SLAM + YOLO. Elle n'a pas vocation à être exhaustive, mais vise à illustrer des points critiques qui ont ralenti ou compliqué la progression, afin d'en tirer des enseignements pour de futurs projets similaires. Les obstacles peuvent être regroupés en deux grandes catégories :
 
-- Difficultés liées à l'usage ou l'adaptation d'implémentations existantes de SLAM
+- Difficultés liées à l'usage ou à l'adaptation d'implémentations existantes de SLAM
 - Contraintes liées à la gestion du temps et des ressources
 
 == Difficultés liées aux implémentations existantes de SLAM
@@ -22,7 +22,7 @@ Des dépendances comme Pangolin ou g2o n'existent pas toujours sous forme de paq
 
 == Contraintes liées à la gestion du temps
 
-Les problèmes évoqués ci-dessus, ont représenté un coût temporel important. Cela a eu un effet domino sur le planning global du projet :
+Les problèmes évoqués ci-dessus ont représenté un coût temporel important. Cela a eu un effet domino sur le planning global du projet :
 
 - Beaucoup de temps a été absorbé dans la configuration de l'environnement plutôt que dans l'implémentation des modules.
 - L'absence d'automatisation dans les étapes de test (ex : script d'évaluation automatique, tests unitaires) a ralenti les itérations.

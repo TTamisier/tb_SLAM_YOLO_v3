@@ -16,5 +16,27 @@
       - Début d'écriture de la sous-section "Conceptualisation des données"
       ],
   ),
-)
+  (
+    version: "1",
+    date: datetime(year: 2025, month: 07, day: 11),
+    changes: [
+      - Écriture de la section "Conception des données"
+      - Ajout des sections :
+        - Executive summary
+        - Contexte
+        - Contraintes
+        - Objectifs
+        - Structure du projet
+        - Implémentation
+        - Test et validation
+        - Obstacles rencontrés
+        - Évolutions possibles et travaux futurs
+        - Conclusion
+        - Déclaration d'honneur
+        - Utilisation de l'IA
+        - Glossaire
+      - Ajout des références aux figures
+      - Corrections orthographiques
+      ],
+  ),
 )

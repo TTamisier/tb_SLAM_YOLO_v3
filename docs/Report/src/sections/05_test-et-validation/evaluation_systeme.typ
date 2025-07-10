@@ -1,29 +1,30 @@
 == Évaluation du système
-Dans cette section nous parlons des manières d'évaluer ce projet. En effet, par manque de temps l'évaluation quantitative fixée dans le cahier des charges n'a pas pu être réalisée. Nous allons donc explorer d'autres approches qui peuvent être plus intéressantes par rapporte aux découvertes faites pendant se travail.
+Dans cette section, nous parlons des manières d'évaluer ce projet. En effet, par manque de temps, l'évaluation quantitative fixée dans le cahier des charges n'a pas pu être réalisée. Nous allons donc explorer d'autres approches qui peuvent être plus intéressantes par rapport aux découvertes faites pendant ce travail.
 
 === Évaluation géométrique (piste initiale)
 
 Une première approche d'évaluation du système repose sur la comparaison de la reconstruction 3D obtenue avec une ground truth. Cette méthode s'appuie sur les données de référence fournies par le dataset EUROC, qui propose à la fois des trajectoires de caméra précises et un nuage de points 3D de l'environnement (via scanner laser Leica MS50).
 
-Un premier script d'évaluation à été mis en place dans le but d'évaluer la distance entre les deux nuage de points. Le points générés par le système sont aligné et mis à l'échelle des points de la ground truth. Ensuite, on compare la distance entre les points. 
+Un premier script d'évaluation a été mis en place dans le but d'évaluer la distance entre les deux nuages de points. Les points générés par le système sont alignés et mis à l'échelle des points de la ground truth. Ensuite, on compare la distance entre les points (@gt_output_comparison). 
 
 #figure(
   image("../../img/export_2.png"),
   caption: [Comparaison visuelle du scan du ground truth avec le output du système]
-)
+) <gt_output_comparison>
 
-La mesure de distance entre les deux nuages de points nous donne une erreur moyenne. Dans notre cas, l'erreur moyenne est: 
+La mesure de distance entre les deux nuages de points nous donne une erreur moyenne. Dans notre cas, l'erreur moyenne est : 
+
 #figure(
   ```
   Erreur moyenne : 0.5554
   ```
 )
 
-On peut donc constater que l'objectif d'avoir une erreur moyenne inférieur à 10cm n'a pas été atteint. Cependant, ceci reste une évaluation rudimentaire et non complète. De plus les diverses améliorations possible rendent très prometteur le fait d'avoir une meilleure précision dans le futur.
+On peut donc constater que l'objectif d'avoir une erreur moyenne inférieure à 10cm n'a pas été atteint. Cependant, ceci reste une évaluation rudimentaire et non complète. De plus, les diverses améliorations possibles rendent très prometteur le fait d'avoir une meilleure précision dans le futur.
 
 === Complémentarité fonctionnelle de SLAM et YOLO
 
-Une piste pertinente, consiste à évaluer le système au travers de la complémentarité fonctionnelle entre les deux modules. En effet, le couplage entre SLAM et YOLO ne sert pas uniquement à créer une carte 3D et une liste d'objets détectés, mais peut faire émerger des fonctionnalités nouvelles grâce à leur interaction.
+Une piste pertinente consiste à évaluer le système au travers de la complémentarité fonctionnelle entre les deux modules. En effet, le couplage entre SLAM et YOLO ne sert pas uniquement à créer une carte 3D et une liste d'objets détectés, mais peut faire émerger des fonctionnalités nouvelles grâce à leur interaction.
 
 Plusieurs éléments viennent illustrer cette complémentarité :
 
@@ -51,6 +52,6 @@ Ces pistes ne nécessitent pas nécessairement une ground truth complète, mais 
 
 == Conclusion de l'évaluation
 Ce que nous pouvons retenir est que : 
-- Actuellement nous avons une erreur de précision moyenne de *50cm*
-- Le projet à encore beaucoup de potentiel pour être amélioré
-- Il peut être intéressant d'évaluer la complémentarité des modules SLAM et YOLO au lieu de mesurer simplement la précision
+- Actuellement, nous avons une erreur de précision moyenne de *50cm*
+- Le projet a encore beaucoup de potentiel pour être amélioré
+- Il peut être intéressant d'évaluer la complémentarité des modules SLAM et YOLO, au lieu de mesurer simplement la précision

@@ -1,5 +1,5 @@
 == Couplage des modules SLAM et YOLO
-Après avoir réaliser la détection d'objet et trianguler les points issus du SLAM, nous nous intéressons à l'étape qui vise à lier ces deux modules. Cette étape vise donc à lier les objets 2D détectés aux points 3D reconstruits par le SLAM. Nous voulons associer un ou plusieurs labels sémantiques (ex. : « chaise », « table ») aux points 3D qui se projettent dans les boîtes englobantes détectées par YOLO. 
+Après avoir réalisé la détection d'objet et triangulé les points issus du SLAM, nous nous intéressons à l'étape qui vise à lier ces deux modules. Cette étape vise donc à lier les objets 2D détectés aux points 3D reconstruits par le SLAM. Nous voulons associer un ou plusieurs labels sémantiques (ex. : " Chaise ", " table ") aux points 3D qui se projettent dans les boîtes englobantes détectées par YOLO. 
 
 Cette association nous permet ensuite de produire une carte 3D annotée, dans laquelle les objets ne sont pas seulement représentés géométriquement, mais aussi identifiés par leur type.
 
@@ -29,7 +29,7 @@ Cette association nous permet ensuite de produire une carte 3D annotée, dans la
   kind: "code",
   supplement: [code],
   caption: [Association des objets détectés aux points 3D reconstruits via la projection 2D des keypoints.]
-)
+) <impl_associate_yolo_box>
 
 #figure(
   ```python
@@ -44,14 +44,14 @@ Cette association nous permet ensuite de produire une carte 3D annotée, dans la
   caption: [fonction utilitaire permettant de savoir si un point est dans une bounding box ou non]
 ) <impl_function_pointinbox>
 
-Le fonctionnement de cette étape se déroule comme suit:
-1. Pour chaque keypoint détecté dans l'image, ses coordonnées en pixels sont comparées à l'ensemble des boîtes englobantes produites par YOLO. 
-2. Si un point se trouve à l'intérieur d'une boîte, il est considéré comme appartenant à l'objet détecté. Cette vérification est effectuée par une test d'inclusion dans les coordonnées de la boîte englobante  (@impl_function_pointinbox).
+Le fonctionnement de cette étape se déroule comme suit :
+1. Pour chaque keypoint détecté dans l'image, ses coordonnées en pixels sont comparées à l'ensemble des boîtes englobantes produites par YOLO (@impl_associate_yolo_box). 
+2. Si un point se trouve à l'intérieur d'une boîte, il est considéré comme appartenant à l'objet détecté. Cette vérification est effectuée par un test d'inclusion dans les coordonnées de la boîte englobante  (@impl_function_pointinbox).
 3. Une condition supplémentaire est vérifiée : le point 2D doit être associé à un point 3D (grâce à l'étape de triangulation). Si c'est le cas, on ajoute le label de l'objet détecté à la liste des labels du point 3D correspondant. Cela permet d'attribuer une ou plusieurs classes à un même point selon les frames dans lesquelles il est vu.
 4. Enfin, l'ID du point 3D est ajouté à l'objet `DetectedObject`. Cela permet de regrouper ultérieurement tous les points associés à un même objet dans la scène reconstruite.
 
 ==== Visualisation
-Pour visualiser le résultat, lors de l'export de la map 3D au format `.ply`, nous associons une couleur pour par label aux différents points. 
+Pour visualiser le résultat, lors de l'export de la map 3D au format `.ply`, nous associons une couleur par label aux différents points (@impl_vis_color). 
 
 #figure(
   ```python
@@ -86,18 +86,18 @@ Pour visualiser le résultat, lors de l'export de la map 3D au format `.ply`, no
   kind: "code",
   supplement: [code],
   caption: [Extrait de l'implémentation de l'export montrant l'attribution d'une couleur par label détecté.]
-)
+) <impl_vis_color>
 
-Dans un visualiseur comme *MeshLab*, les résultats apparaissent sous forme de nuages de points colorés. Chaque couleur représente un objet détecté différent, les points qui sont vert (la couleur par défaut) désigne les point où aucun objet à été détecté ou les points où le score de confiance de la détection étaient trop faible.
+Dans un visualiseur comme *MeshLab*, les résultats apparaissent sous forme de nuages de points colorés (@example_output_from_system). Chaque couleur représente un objet détecté différent, les points qui sont verts (la couleur par défaut) désignent les points où aucun objet n'a été détecté ou les points où le score de confiance de la détection était trop faible.
 
 #figure(
   image("../../img/export_with_labels.png", width: 75%),
   caption: [Exemple de visualisation du nuage de points annoté, colorisé selon les objets détectés.]
-)
+) <example_output_from_system>
 
 Cette méthode d'annotation visuelle reste pour l'instant rudimentaire. Elle a pour objectif principal de fournir une première visualisation rapide et simple des résultats produits par le système. À terme, une solution plus complète est envisagée, incluant notamment l'affichage explicite des classes détectées ainsi qu'une exploration interactive de la carte (par exemple au sein d'un environnement comme Unity).
 
-Par ailleurs, l'attribution des couleurs est elle aussi non-optimale car elle repose sur un hachage du nom des classes. Cela garantit une certaine unicité mais ne permet ni contrôle visuel, ni cohérence sémantique : deux classes proches peuvent se voir attribuer des couleurs très similaires, ou au contraire radicalement différentes. Une amélioration possible consisterait à utiliser une palette de couleurs fixe, conçue pour maximiser la lisibilité.
+Par ailleurs, l'attribution des couleurs est elle aussi non optimale car elle repose sur un hachage du nom des classes. Cela garantit une certaine unicité mais ne permet ni contrôle visuel, ni cohérence sémantique : deux classes proches peuvent se voir attribuer des couleurs très similaires, ou au contraire radicalement différentes. Une amélioration possible consisterait à utiliser une palette de couleurs fixe, conçue pour maximiser la lisibilité.
 
 
 

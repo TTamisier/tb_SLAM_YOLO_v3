@@ -5,7 +5,7 @@ Dans cette section, nous analysons les outputs des différentes parties du syst�
 Nous nous intéressons d'abord à l'implémentation du module SLAM. 
 
 ==== Validation de l'étape `feature extraction`
-Pour cette étape, la validation est principalement visuelle. On va extraire les points détecter et les superposer à l'image source. Ceci nous permet de vérifier si les points sont bel et bien sur des points caractérisiques de l'image, c'est-à-dire des coins, des endroits avec de grand changement de contrastes au des bordures.
+Pour cette étape, la validation est principalement visuelle. On va extraire les points détectés et les superposer à l'image source (@val_extract_features). Ceci nous permet de vérifier si les points sont bel et bien sur des points caractéristiques de l'image, c'est-à-dire des coins, des endroits avec de grands changements de contrastes au niveau des bordures (@img_val_extract_features).
 
 #figure(
   ```python
@@ -21,19 +21,20 @@ Pour cette étape, la validation est principalement visuelle. On va extraire les
   kind: "code",
   supplement: [code],
   caption: [Extrait du notebook de validation où la superposition des points et de l'image a lieu]
-)
+) <val_extract_features>
 
 #figure(
   image("../../img/image_with_keypoints_2.png", width: 80%),
-  caption: [Image du dataset avec ses points caractérisiques issus de la fonction `extract_features`]
-)
+  caption: [Image du dataset avec ses points caractéristiques issus de la fonction `extract_features`]
+) <img_val_extract_features>
 
 On observe que la majorité des points détectés se situent sur des éléments structurés de l'image. Ces éléments sont propices à être retrouvés dans les frames suivantes, ce qui est essentiel pour le suivi temporel et la triangulation. Malgré quelques points détectés dans des zones plus homogènes, la distribution globale est satisfaisante.
 
 Nous considérons donc cette étape comme validée.
 
 ==== Validation de l'étape `feature_matching`
-Pour cette étape de l'algorithme, la validation est également principalement visuelle. Nous voulons nous assurer qu'entre deux images successives, les points caractérisiques soient les mêmes et correctement liés entre eux. 
+Pour cette étape de l'algorithme, la validation est également principalement visuelle. Nous voulons nous assurer qu'entre deux images successives, les points caractéristiques soient les mêmes et correctement liés entre eux (@val_feature_matching). 
+
 
 #figure(
   ```python
@@ -61,46 +62,45 @@ Pour cette étape de l'algorithme, la validation est également principalement v
   kind: "code",
   supplement: [code],
   caption: [Extrait du notebook de validation où la mise en lien des points des deux images a lieu]
-)
+) <val_feature_matching>
 
 #figure(
   image("../../img/feature_matching_2.png"),
   caption: [Superposition des matches détectés entre deux images consécutives]
-)
+) <img_val_feature_matching>
 
-En suivant chauqe traits, on peut voir que les points sont correctement liés d'une frame à une autre. Nous considérons donc cette étape comme validée.
+En suivant chaque trait (@img_val_feature_matching), on peut voir que les points sont correctement liés d'une frame à une autre. Nous considérons donc cette étape comme validée.
 
 ==== Validation de l'étape `pose_estimation`
-Pour la validation de cette étape, nous allons comparer les pose estimées par notre système aux poses "groundtruth" qui se trouvent dans le dataset. Nous comparons les distances entre chaque point et son point correspondant du dataset. 
+Pour la validation de cette étape, nous allons comparer les poses estimées par notre système aux poses "groundtruth" qui se trouvent dans le dataset. Nous comparons les distances entre chaque point et son point correspondant du dataset. 
 
 Deux méthodes sont utilisées pour cette comparaison :
-1. Un alignement spatial des deux trajectoires à l'aide de l'algorithme d'Umeyama. Cet algorithme estime une transformation rigide (rotation, translation, échelle) minimisant l'erreur entre les trajectoires.
+1. Un alignement spatial des deux trajectoires à l'aide de l'algorithme d'Umeyama. Cet algorithme estime une transformation rigide (rotation, translation, échelle) minimisant l'erreur entre les trajectoires (@val_pose_estimation).
 2. Le calcul de l'erreur quadratique moyenne (RMSE) entre les poses alignées.
 
 #figure(
   image("../../img/pose_estimation_validation_3.png", width: 75%),
   caption: [Comparaison des poses estimées et des poses de la ground truth dans l'espace 3D après alignement]
-)
+) <val_pose_estimation>
 
 Cette visualisation correspond aux images 100 à 200 du dataset, période durant laquelle le drone est en vol actif.
 
 La trajectoire estimée reste globalement centrée et compacte, avec une forte dispersion erratique. En particulier :
-- les oscillations rapides en z indiquent des erreurs importantes dans l'estimation de la profondeur,
-- la trajectoire estimée semble centrée dans une zone plus restreinte que la vraie trajectoire,
-- malgré l'alignement spatial, la structure globale du mouvement ne correspond pas à la groundtruth, bien que les différences soit petite en terme d'échelle.
-
+- Les oscillations rapides en z indiquent des erreurs importantes dans l'estimation de la profondeur,
+- La trajectoire estimée semble centrée dans une zone plus restreinte que la vraie trajectoire,
+- Malgré l'alignement spatial, la structure globale du mouvement ne correspond pas à la groundtruth, bien que les différences soient petites en termes d'échelle.
 
 Ce comportement peut s'expliquer par les limitations du SLAM monoculaire :
-- absence de repère absolu de l'échelle,
-- mouvements rapides ou flous qui perturbent la détection de features,
-- accumulation d'erreurs sur plusieurs frames sans correction globale (pas de loop closure ici).
+- Absence de repère absolu de l'échelle,
+- Mouvements rapides ou flous qui perturbent la détection de features,
+- Accumulation d'erreurs sur plusieurs frames sans correction globale (pas de loop closure ici).
 
-Pour compléter cette analyse, nous observons l'évolution des distances entre chaque paire de poses correspondantes :
+Pour compléter cette analyse, nous observons l'évolution des distances entre chaque paire de poses correspondantes (@val_pose_estimation_graph) :
 
 #figure(
   image("../../img/pose_estimation_validation_4.png", width: 75%),
   caption: [Distance entre les positions estimées et réelles des caméras pour les 100 premières frames]
-)
+) <val_pose_estimation_graph>
 
 La RMSE est de *0.0002 m*, ce qui est numériquement faible, mais cette valeur masque une réalité plus complexe : une *concentration d'erreurs faibles* sur certaines poses et *des pics localisés* sur d'autres. Le graphe montre notamment une forme en U, ce qui suggère que la trajectoire est globalement trop "contractée" autour d'un point central.
 
@@ -109,11 +109,9 @@ Cela peut indiquer que le système :
 - mais échoue à représenter une dynamique globale correcte sans contrainte supplémentaire (loop closure ou inertie).
 
 ==== Validation de l'étape `triangulation`
-Pour évaluer la qualité de la triangulation, nous utilisons une méthode classique de validation basée sur la "reprojection des points 3D"
+Pour évaluer la qualité de la triangulation, nous utilisons une méthode classique de validation basée sur la "reprojection des points 3D" (@val_triangulation).
 
-Plus formellement, soit $upright(bold(X)) in RR^4$
- un point triangulé en coordonnées homogènes, et soit $upright(bold(K))$
- la matrice intrinsèque de la caméra. La projection d'un point 3D dans l'image s'exprime par :
+Plus formellement, soit $upright(bold(X)) in RR^4$ un point triangulé en coordonnées homogènes, et soit $upright(bold(K))$ la matrice intrinsèque de la caméra. La projection d'un point 3D dans l'image s'exprime par :
 
 $$$
 upright(bold(x)) = upright(bold(K)) [upright(bold(R)) divides upright(bold(t))] tilde(upright(bold(X))) = upright(bold(M)) upright(bold(X)), quad "avec" quad upright(bold(M)) in RR^(3 times 4)
@@ -152,7 +150,7 @@ Nous comparons ensuite cette position projetée à la position 2D initiale extra
   kind: "code",
   supplement: [code],
   caption: [Code de validation de la triangulation via reprojection des points 3D]
-)
+) <val_triangulation>
 
 Nous obtenons : 
 
@@ -163,13 +161,13 @@ Mean distance: 2.28px
 ```
 )
 
-Ces valeurs sont encourageantes, indiquant que les points 3D triangulés se reprojettent avec une erreur moyenne d'environ *2.28 pixels* par rapport à leur observation originale. Pour mieux comprendre la distribution des erreurs, observons la courbe suivante :
+Ces valeurs sont encourageantes, indiquant que les points 3D triangulés se reprojettent avec une erreur moyenne d'environ *2.28 pixels* par rapport à leur observation originale. Pour mieux comprendre la distribution des erreurs, observons la courbe suivante (@img_val_triangulation) :
 
 
 #figure(
   image("../../img/triangulation_reprojection.png"),
   caption: [Erreur de reprojection (en pixels) pour chaque point triangulé]
-)
+) <img_val_triangulation>
 
 Le graphe montre que la majorité des erreurs se situent entre *1* et *6* pixels, sans présence d'outliers majeurs. Cette dispersion reste raisonnable pour un système monoculaire. On en déduit que la triangulation est globalement fiable, bien qu'elle pourrait encore être améliorée par un raffinement backend (e.g., bundle adjustment sur un plus grand nombre de frames).
 
@@ -189,11 +187,11 @@ Les résultats obtenus sont les suivants :
 
 Ces valeurs montrent que l'erreur moyenne de reprojection a augmenté par rapport à l'étape de triangulation initiale, ce qui peut sembler contre-intuitif. Cela s'explique par le fait que le bundle adjustment cherche à réduire globalement l'erreur sur toutes les vues, parfois au détriment de la première vue de référence utilisée dans la validation. De plus, il peut réajuster certains points mal triangulés, ce qui génère ponctuellement de très grandes erreurs.
 
-Ce comportement est confirmé par la visualisation ci-dessous :
+Ce comportement est confirmé par la visualisation ci-dessous (@img_val_ba) :
 #figure(
   image("../../img/bundle_adjustment_reprojection.png", width: 85%),
   caption: [Erreur de reprojection des points 3D après bundle adjustment]
-)
+) <img_val_ba>
 
 On observe que la majorité des points ont une erreur inférieure à 5 pixels, mais quelques points présentent des erreurs très élevées (jusqu'à plus de 175 px), indiquant la présence de grands outliers. Cela suggère que certaines associations point-image sont incorrectes ou mal conditionnées.
 
@@ -201,7 +199,7 @@ On observe que la majorité des points ont une erreur inférieure à 5 pixels, m
 Malheureusement, par manque de temps, aucune validation rigoureuse n'a pu être réalisée sur cette partie du système. Ni la précision de détection de YOLO, ni la cohérence du couplage entre objets détectés et points 3D n'ont été évaluées de manière quantitative.
 
 ==== Pistes pour une validation future
-Malgré le manque d'implémentation de validation, voila certaines piste qui peuvent être explorées pour la validation : 
+Malgré le manque d'implémentation de validation, voilà certaines pistes qui peuvent être explorées pour la validation : 
 - Détection seule : évaluer la précision de YOLO sur un dataset annoté ou via inspection visuelle des bounding boxes.
-- Couplage SLAM/YOLO : vérifier que les points 3D associés à une détection restent dans la bounding box une fois reprojetés.
+- Couplage SLAM/YOLO : vérifier que les points 3D associés à une détection restent dans la bounding box une fois projetés.
 - Consistance spatiale : les points d'un même objet détecté devraient former un cluster cohérent dans la carte 3D.
