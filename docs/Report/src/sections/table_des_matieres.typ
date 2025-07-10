@@ -1,1 +1,1 @@
-#outline(title: "Table des matières", depth: 3, indent: 2em)
+#outline(title: "Table des matières", depth: 2, indent: 2em)

@@ -32,6 +32,7 @@
 #pagebreak()
 
 /* ----------- intro -----------*/
+= Introduction
 #include "sections/01_introduction/context.typ" 
 #include "sections/01_introduction/objectifs.typ"
 #include "sections/01_introduction/structure.typ"

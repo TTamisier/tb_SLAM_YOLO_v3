@@ -1,4 +1,4 @@
-= Structure du projet
+== Structure du projet
 Ce rapport est structuré en trois grandes parties correspondant aux différentes phases du projet :
 1. *Analyse* : Cette première partie établit une base de compréhension du domaine et des technologies utilisées. Elle comprend :
   - Une explication du problème SLAM (Simultaneous Localization and Mapping) et de ses variantes visuelles (vSLAM), avec un focus sur les défis associés à une approche monoculaire.

@@ -1,4 +1,4 @@
-= Contexte
+== Contexte
 Ce projet vient des instituts *iCoSys* et *iSIS* de la Haute École d'Ingénierie et d'Architecture de Fribourg. Dans ce projet, nous nous intéressons au domaine de la navigation autonome, et plus précisément au fait de permettre à une machine (robot ou drone) de *se déplacer de manière autonome dans un environnement inconnu, sans carte préalable*.
 
 Un des principaux défis de la navigation autonome réside dans la capacité de la machine à se localiser et à comprendre son environnement. Pour cela, le projet repose sur deux technologies complémentaires :
@@ -16,7 +16,7 @@ Enfin, le projet vise aussi à évaluer la complémentarité des modules : jusqu
   caption: [Pipeline de traitement du flux vidéo pour la reconstruction en 3D de l'environnement avec détection d'objets]
 ) <context_pipeline_img>
 
-= Contraintes
+== Contraintes
 
 Les contraintes de ce projet sont les suivantes :
 - *Utilisation de la technologie SLAM* : le système devra s'appuyer sur un algorithme de SLAM monoculaire pour reconstruire l'environnement 3D et localiser l'agent mobile.
