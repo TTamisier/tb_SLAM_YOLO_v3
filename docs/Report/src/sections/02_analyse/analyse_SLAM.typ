@@ -1,36 +1,24 @@
 == Analyse de SLAM
 
 === Qu'est que SLAM ?
-SLAM est un acronyme qui veut dire *Simultaneous Localization And Mapping*. Ce terme est utilisé pour désigner des algorithmes et les problèmes que ces derniers essaient de résoudre. 
+SLAM est l'acronyme de *Simultaneous Localization And Mapping*. Ce terme désigne un ensemble d'algorithmes visant à résoudre un double problème fondamental : cartographier un environnement inconnu tout en localisant un agent mobile à l'intérieur de celui-ci.
 
-Le SLAM peut être décrit par deux questions :
-- " À quoi ressemble mon environnement ? " : La cartographie est la représentation de l'environnement et l'interprétation des données fournies par les capteurs dans une représentation donnée.
-- " Où suis-je? " : La localisation est le problème de l'estimation de l'emplacement du robot par rapport à un plan.
+Ce problème peut être décrit par deux questions :
+- "À quoi ressemble mon environnement ?" — c'est la tâche de cartographie.
+- "Où suis-je dans cet environnement ?" — c'est la tâche de localisation.
 
-Le SLAM est souvent considéré comme le paradoxe de la poule et de l'œuf : une carte est nécessaire pour définir la localisation, la localisation est nécessaire pour construire une carte
-
-=== Le problème
-Ce que les algorithmes SLAM cherchent à résoudre est: comment localiser une machine dans un environnement sans connaître l'environnement et comment connaître l'environnement sans connaître sa localisation ? 
-Les algorithmes consistent donc à estimer simultanément 
+Le SLAM est souvent considéré comme le paradoxe de la poule et de l'œuf : la localisation nécessite une carte, mais la carte nécessite la localisation. 
+L'algorithme SLAM doit donc estimer simultanément :
 - la position d'un "agent mobile" (robot, drone, etc.)
 - la carte de son environnement
-Ceci est fait à partir de capteurs embarqués, sans que l'on ait connaissance au préalable d'aucun des deux points précédents.
 
-=== Les algorithmes
-Pour résoudre ce problème, on utilise des capteurs (lidar, caméra, etc.) pour prendre des mesures de l'environnement qui entoure l'agent mobile. Ceci a pour but d'estimer en continu la position de l'agent et construire une représentation (carte) de l'environnement. 
+Pour résoudre ce problème, on utilise des capteurs (lidar, caméra, etc.) pour prendre des mesures de l'environnement qui entoure l'agent mobile. Les données capturées sont traitées pour estimer la position de l'agent et construire une représentation spatiale cohérente.
 
-Bien que les objectifs soient bien définis, y répondre n'est pas aussi simple qu'il n'y paraît. Les différents capteurs de l'agent mobile introduisent des erreurs et des incohérences lors des mesures. Si, par exemple, une itération introduit des erreurs, alors la prochaine itération va se baser sur ces mesures faussées. Ces imprécisions vont se cumuler au fil du temps, ce qui va distordre la carte générée. Ceci va impacter la capacité de l'agent à se localiser dans l'environnement avec précision. 
+Cependant, ces capteurs sont sujets à du bruit, des imprécisions ou des dérives temporelles. Une erreur dans une estimation de pose peut fausser la carte, et inversement. Ces erreurs se propagent dans le temps et peuvent dégrader fortement la cohérence globale.
 
-Pour compenser ces erreurs, plusieurs techniques sont utilisées comme : 
-- La reconnaissance de "landmarks" déjà visités et l'adaptation de la carte en fonction 
-	- loop closure
-	- Data association 
-
-==== Loop closure
-Un sous-problème classique du SLAM que les algorithmes doivent être en mesure de fixer est le "_loop closure_". Quand un agent revisite un lieu déjà parcouru, l'algorithme doit détecter cette boucle malgré les erreurs accumulées dans les estimations. Cette détection permet de corriger les erreurs passées et d'améliorer la cohérence globale de la carte.
-
-==== Data association
-Il s'agit de faire correspondre une partie d'une image X avec une partie d'une image Y.
+Pour atténuer ces erreurs, plusieurs techniques sont utilisées comme : 
+- *Loop closure* : reconnaître qu'un lieu déjà visité est de nouveau observé, et corriger la carte en conséquence.
+- *Data association* : identifier que deux observations distinctes (ex. : images) correspondent au même point physique dans l'environnement.
 
 === Le vSLAM
 Le vSLAM utilise des images acquises par des caméras ou autres capteurs d'images. Les caméras utilisables sont des caméras simples dites monoculaires, des caméras à oeil composés (stéréo, multicaméras) et des caméras RGBD (caméra avec données de profondeur) pour faire la reconstruction de l'environnement (@example_vslam_output).
@@ -146,7 +134,7 @@ Les principaux algorithmes frontend sont :
 
 *Local Mapping* : Cet algorithme est celui qui va mettre à jour la représentation de l'environnement en fonction des nouvelles données reçues
 
-==== Les algorithmes backend
+=== Les algorithmes backend
 Les algorithmes backend fondamentaux sont :
 
 *Bundle Adjustment* : Cet algorithme est une technique clé du SLAM. Il sert à affiner les positions des points 3D et les poses des caméras. Il va viser à diminuer les différences entre les points qui apparaissent sur différentes images. La différence est appelée _reprojection error_ et le but est de la réduire autant que possible afin d'améliorer la précision de la carte 3D (@bundle_adjustment_illustration).

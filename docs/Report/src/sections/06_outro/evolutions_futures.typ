@@ -1,4 +1,4 @@
-= Évolution possible et futurs travaux
+= Évolution possible et futurs travaux <evolutions_possibles>
 Cette section discute des améliorations potentielles du système ainsi que des pistes de développement pour enrichir et généraliser le prototype.
 
 == Améliorations du système existant
