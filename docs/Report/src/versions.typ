@@ -17,7 +17,7 @@
       ],
   ),
   (
-    version: "1",
+    version: "1.0",
     date: datetime(year: 2025, month: 07, day: 11),
     changes: [
       - Écriture de la section "Conception des données"
