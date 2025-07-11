@@ -3,24 +3,29 @@ Dans cette section, nous parlons des manières d'évaluer ce projet. En effet, p
 
 === Évaluation géométrique (piste initiale)
 
-Une première approche d'évaluation du système repose sur la comparaison de la reconstruction 3D obtenue avec une ground truth. Cette méthode s'appuie sur les données de référence fournies par le dataset EUROC, qui propose à la fois des trajectoires de caméra précises et un nuage de points 3D de l'environnement (via scanner laser Leica MS50).
+Afin d'évaluer la qualité de la reconstruction générée par le système, nous avons comparé les points 3D produits à partir de la séquence V2_01_easy du dataset EUROC avec le nuage de points de référence fourni (pointcloud0/data.ply), obtenu via un scanner laser Leica MS50.
 
-Un premier script d'évaluation a été mis en place dans le but d'évaluer la distance entre les deux nuages de points. Les points générés par le système sont alignés et mis à l'échelle des points de la ground truth. Ensuite, on compare la distance entre les points (@gt_output_comparison). 
-
-#figure(
-  image("../../img/export_2.png"),
-  caption: [Comparaison visuelle du scan du ground truth avec le output du système]
-) <gt_output_comparison>
+La comparaison a été effectuée en mesurant l'erreur euclidienne moyenne entre les points reconstruits et les points de la ground truth les plus proches, après alignement par ICP. (@gt_output_comparison). 
 
 La mesure de distance entre les deux nuages de points nous donne une erreur moyenne. Dans notre cas, l'erreur moyenne est : 
-
 #figure(
   ```
   Erreur moyenne : 0.5554
   ```
 )
 
-On peut donc constater que l'objectif d'avoir une erreur moyenne inférieure à 10cm n'a pas été atteint. Cependant, ceci reste une évaluation rudimentaire et non complète. De plus, les diverses améliorations possibles rendent très prometteur le fait d'avoir une meilleure précision dans le futur.
+Cette valeur est significativement supérieure à l'objectif de 10 cm annoncé, ce qui s'explique par plusieurs facteurs :
+- *Alignement approximatif* : malgré l'utilisation de l'algorithme ICP, les deux nuages de points ne sont pas parfaitement superposables en raison de différences de densité, de distribution spatiale et de référentiel initial.
+- *Limites du SLAM monoculaire* : la reconstruction basée uniquement sur des images 2D (sans profondeur directe) est sujette à des imprécisions, notamment lorsque la parallaxe est faible ou les textures insuffisantes.
+- *Problèmes possibles dans la pipeline* : des erreurs d'estimation de pose (ex. : bruit sur la fondamentale) ou un calibrage imparfait de la caméra peuvent fausser la triangulation des points.
+
+
+#figure(
+  image("../../img/export_2.png"),
+  caption: [Comparaison visuelle du scan du ground truth avec le output du système]
+) <gt_output_comparison>
+
+En l'état, le système reste exploitable pour une reconstruction qualitative, mais ne permet pas encore une localisation de précision centimétrique. Diverses pistes d'améliorations sont explorées dans le chapitre sur les améliorations (@evolutions_possibles).
 
 === Complémentarité fonctionnelle de SLAM et YOLO
 
