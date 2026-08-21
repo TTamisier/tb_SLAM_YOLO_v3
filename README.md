@@ -27,30 +27,36 @@ Le système produit un nuage de points 3D enrichi de labels sémantiques, permet
 
 ```
 git clone https://gitlab.forge.hefr.ch/2425-tb-tom.tamisier/tb_slam-yolo-pour-navigation-autonome.git
-cd tb_slam-yolo-pour-navigation-autonome/src
+cd tb_slam-yolo-pour-navigation-autonome
 ```
 
-### Pré-requis 
-- Python 3.10+
-- OS Linux (ou WSL2 recommandé pour Windows), ça semble fonctionner sur windows mais le projet a été fait sur WSL 
-- Conda (ou équivalent pour gérer les dépendances)
+### Pré-requis
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) — il installe lui-même la bonne version de Python
+- Python 3.10 ou 3.11 (`uv` s'en occupe via `.python-version`). **3.12+ n'est pas supporté** : `g2o-python` ne publie
+  pas de wheels au-delà de cp311.
+- Linux (ou WSL2 sur Windows) était l'environnement de développement ; macOS fonctionne aussi.
+  Sur Linux, il faut la libraire SDL2 du système : `sudo apt install libsdl2-2.0-0`.
+  Le viewer Open3D demande une glibc >= 2.31 (Ubuntu 20.04+).
 
 ### Installation des dépendances
-1. Créez un environnement conda
+Une seule commande — `uv` crée le venv, installe tout aux versions figées dans `uv.lock` :
 ```
-conda create -n slam_env python=3.10
-```
-
-2. installez `pytorch`
-```
-pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+uv sync
 ```
 
-3. installez les dépendances
+Les dépendances sont déclarées dans `pyproject.toml` (l'ancien `src/requirements.txt`, en
+nomenclature conda, a été remplacé). `uv.lock` est versionné : il garantit un environnement
+reproductible bit-à-bit.
+
+Pour installer aussi de quoi faire tourner les notebooks (matplotlib, pandas, ipykernel) —
+c'est le comportement par défaut — ou pour s'en passer :
 ```
-conda install --yes --file requirements.txt
-pip install -U g2o-python
+uv sync --no-group notebooks
 ```
+
+> **GPU / CUDA** : par défaut `torch` est installé depuis PyPI (CPU sur macOS, CUDA par défaut sur
+> Linux). Pour une version CUDA spécifique, ajouter un index `[[tool.uv.index]]` dans `pyproject.toml`
+> comme décrit dans la [doc uv sur PyTorch](https://docs.astral.sh/uv/guides/integration/pytorch/).
 
 ### Télécharger les données EUROC
 Le dataset EUROC qui a été utilisé pour ce projet peut être retrouvé ici : [lien](http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset/vicon_room2/V2_01_easy/) 
@@ -59,9 +65,15 @@ Le dataset EUROC qui a été utilisé pour ce projet peut être retrouvé ici : 
 
 1. Dans `Main.py`, changez le path de `frame_directory` à la ligne 186 pour y indiquer le chemin d'accès aux données sur votre machine
 2. Dans `Main.py`, changez le path de `T_BS` à la ligne 201 pour y indiquer le chemin d'accès aux fichier `cam0/sensor.yaml` sur votre machine
-3. Lancez la pipeline : 
+3. Lancez la pipeline depuis la racine du projet :
     ```
-    python main.py
+    uv run python src/main.py
+    ```
+    (`uv run` synchronise l'environnement au besoin avant de lancer — pas d'activation de venv à faire.)
+
+    Les tests s'exécutent avec :
+    ```
+    uv run pytest
     ```
 4. A chaque fois que le programme est lancé, un nouveau dossier est créer dans le dossier "sessions". Celui-ci contient :
    - Les logs du déroulement du projet

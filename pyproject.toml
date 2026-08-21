@@ -1,0 +1,57 @@
+[project]
+name = "tb-slam-yolo-v3"
+version = "0.1.0"
+description = "Monocular SLAM with YOLO object labelling for autonomous navigation (HEIA-FR bachelor thesis)"
+readme = "README.md"
+requires-python = ">=3.10,<3.12"
+license = "MIT OR Apache-2.0"
+authors = [
+    { name = "Tom Tamisier", email = "tom.tamisier@edu.hefr.ch" }
+]
+dependencies = [
+    # core numerics — numpy pinned <2 because open3d and the g2o bindings
+    # are built against the 1.x ABI
+    "numpy>=1.26,<2",
+    "scipy>=1.11",
+    # vision frontend
+    "opencv-python>=4.8",
+    "scikit-image>=0.22",
+    # backend / optimisation (conda's `g2o` + `eigen` are `g2o-python` on PyPI,
+    # which ships prebuilt wheels — no system Eigen needed)
+    # NB: g2o-python publishes wheels only up to cp311 and its sdist does not
+    # build cleanly, which is what caps requires-python at <3.12
+    "g2o-python>=0.0.12",
+    # detection
+    "ultralytics>=8.2",
+    "torch>=2.2",
+    "torchvision>=0.17",
+    # viewer — pysdl2-dll ships the SDL2 binaries on macOS/Windows;
+    # on Linux install libsdl2-2.0-0 from the system package manager
+    "pysdl2>=0.9.16",
+    "pysdl2-dll>=2.30 ; sys_platform != 'linux'",
+    "open3d>=0.18",
+    # config + misc
+    "pyyaml>=6.0",
+    "tqdm>=4.66",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+notebooks = [
+    "ipykernel>=6.29",
+    "matplotlib>=3.8",
+    "pandas>=2.2",
+]
+
+[tool.uv]
+# Flat script layout in src/ (modules import each other absolutely,
+# e.g. `from classes import Frame`) — this is an application, not a
+# distributable package, so nothing gets built or installed.
+package = false
+default-groups = ["dev", "notebooks"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["src/tests"]
